@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.176';
-  var PLUGIN_VER_STR = '0.99.176';
-  var PLUGIN_VER_NUM = 10062;
+  var PLUGIN_VER = 'v0.99.177';
+  var PLUGIN_VER_STR = '0.99.177';
+  var PLUGIN_VER_NUM = 10063;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -1774,20 +1774,66 @@
     var seeders = Math.max(0, Number(item && (item.Seeders || item.seeders)) || 0);
     var sizeBytes = Math.max(0, Number(item && (item.Size || item.size)) || 0);
 
-    // Оценочный битрейт в Мбит/с
+    // Точный расчёт битрейта в Мбит/с из реальных данных TMDB (без выдуманных констант)
+    var isRemux = /\b(remux|bdremux|bdmv|blu-?ray\s*disc)\b/i.test(tl);
     var estMbps = 0;
+    var estMbpsApprox = false;
     if (sizeBytes > 0) {
       var durSec = 0;
       if (isTv) {
-        var epRunMin = 45;
-        if (card && Array.isArray(card.episode_run_time) && card.episode_run_time[0] > 5) {
-          epRunMin = Number(card.episode_run_time[0]) || 45;
+        var epRunMin = 0;
+        if (card && Array.isArray(card.episode_run_time) && card.episode_run_time.length) {
+          var rtSum = 0, rtCnt = 0;
+          for (var rti = 0; rti < card.episode_run_time.length; rti++) {
+            var rtv = Number(card.episode_run_time[rti]) || 0;
+            if (rtv > 5 && rtv < 240) { rtSum += rtv; rtCnt++; }
+          }
+          if (rtCnt > 0) epRunMin = rtSum / rtCnt;
         }
-        var estEps = epCount > 0 ? epCount : (epTotal > 0 ? epTotal : 8);
-        if (seasons.length > 1 && epCount <= 0) estEps = seasons.length * 8;
+        if (epRunMin <= 0 && card && card.last_episode_to_air && Number(card.last_episode_to_air.runtime) > 5) {
+          epRunMin = Number(card.last_episode_to_air.runtime);
+        }
+        if (epRunMin <= 0 && card && card.next_episode_to_air && Number(card.next_episode_to_air.runtime) > 5) {
+          epRunMin = Number(card.next_episode_to_air.runtime);
+        }
+        if (epRunMin <= 0) {
+          epRunMin = 45;
+          estMbpsApprox = true;
+        }
+
+        // Реальное число серий нужного сезона из card.seasons (если в названии торрента нет диапазона 1-N)
+        var tmdbSeasonEps = 0;
+        if (card && Array.isArray(card.seasons) && card.seasons.length) {
+          if (seasons.length > 1) {
+            for (var si = 0; si < card.seasons.length; si++) {
+              var sObj = card.seasons[si];
+              if (sObj && seasons.indexOf(Number(sObj.season_number)) !== -1 && Number(sObj.episode_count) > 0) {
+                tmdbSeasonEps += Number(sObj.episode_count);
+              }
+            }
+          } else {
+            var wantSeasNum = seasons.length === 1 ? Number(seasons[0]) : 1;
+            for (var si2 = 0; si2 < card.seasons.length; si2++) {
+              var sObj2 = card.seasons[si2];
+              if (sObj2 && Number(sObj2.season_number) === wantSeasNum && Number(sObj2.episode_count) > 0) {
+                tmdbSeasonEps = Number(sObj2.episode_count);
+                break;
+              }
+            }
+          }
+        }
+        var estEps = epCount > 0 ? epCount : (epTotal > 0 ? epTotal : (tmdbSeasonEps > 0 ? tmdbSeasonEps : 0));
+        if (estEps <= 0) {
+          estEps = seasons.length > 1 ? (seasons.length * 8) : 8;
+          estMbpsApprox = true;
+        }
         durSec = Math.max(1, estEps) * epRunMin * 60;
       } else {
-        var runMin = (card && Number(card.runtime) > 20) ? Number(card.runtime) : 105;
+        var runMin = (card && Number(card.runtime) > 20) ? Number(card.runtime) : 0;
+        if (runMin <= 0) {
+          runMin = 105;
+          estMbpsApprox = true;
+        }
         durSec = runMin * 60;
       }
       estMbps = (sizeBytes * 8) / (durSec * 1000000);
@@ -1818,7 +1864,9 @@
       isSingleEp: isSingleEp,
       seeders: seeders,
       sizeBytes: sizeBytes,
-      estMbps: estMbps
+      isRemux: isRemux,
+      estMbps: estMbps,
+      estMbpsApprox: estMbpsApprox
     };
   }
 
@@ -1854,7 +1902,10 @@
       if (cfg.dvMode === 'exclude' && meta.isDV) return -Infinity;
       if (cfg.hdrMode === 'exclude' && meta.isHDR) return -Infinity;
       var _effMaxBr = (typeof resolveEffectiveMaxBitrate === 'function') ? resolveEffectiveMaxBitrate(cfg) : ((cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal')) ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12) : Math.max(0, Number(cfg && cfg.maxBitrate) || 0));
-      if (_effMaxBr > 0 && meta.estMbps > _effMaxBr * 1.20) return -Infinity;
+      var _isOptimalBr = !!(cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal'));
+      if (_isOptimalBr && meta.isRemux) return -Infinity;
+      var _brStrictTol = meta.estMbpsApprox ? 1.50 : 1.20;
+      if (_effMaxBr > 0 && meta.estMbps > _effMaxBr * _brStrictTol) return -Infinity;
     } else {
       // Мягкий проход: стараемся всё равно не брать DV, если пользователь явно его исключил
       if (cfg.dvMode === 'exclude' && meta.isDV) return -Infinity;
@@ -1967,7 +2018,7 @@
       if (meta.isComplete) score += 60;
       if (meta.isPartialTail) score -= 110; // обрезанное начало сезона (напр. 7-8 из 8) резко хуже полного сезона
       else if (meta.isSingleEp && (meta.epTotal > 1 || meta.epCount === 1)) score -= 120; // одиночная серия хуже пака
-      else if (meta.epCount > 1) {
+      else if (!meta.isComplete && meta.epCount > 1) {
         if (meta.epTotal > 0) score += Math.min(30, Math.round((meta.epCount / meta.epTotal) * 30));
         else score += Math.min(30, meta.epCount * 2.5);
       }
@@ -3181,8 +3232,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.176';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10062;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.177';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10063;
 
   function isAndroidTvDevice() {
     try {
