@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.172';
+  var PLUGIN_VER = 'v0.99.173';
   var PLUGIN_VER_STR = '0.99.171';
-  var PLUGIN_VER_NUM = 10058;
+  var PLUGIN_VER_NUM = 10059;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -2061,7 +2061,7 @@
           { action: 'card', title: 'Открыть карточку фильма', subtitle: 'Описание, сезоны и раздачи' },
           { action: 'toggle_watching', title: 'Добавить в «Смотрю сейчас»', title_active: 'Убрать из «Смотрю сейчас»', subtitle: 'Перенести на верхнюю полку', subtitle_active: 'Убрать с верхней полки', state_key: 'is_watching' },
           { action: 'watched', title: 'Отметить «Просмотрено»', subtitle: 'Переместить в просмотренное и скрыть с главной' },
-          { action: 'remove_favorite', title: 'Убрать из «Избранного»', subtitle: 'Удалить из списка избранного Торшера' }
+          { action: 'remove_favorite', title: 'Убрать из «Избранного»', subtitle: 'Удалить из списка избранного TorShare' }
         ]
       },
       grid: {
@@ -2949,8 +2949,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.172';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10058;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.173';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10059;
 
   function isAndroidTvDevice() {
     try {
@@ -3324,8 +3324,8 @@
   }
 
   function getDiagLogText() {
-    if (!torsherDiagLog.length) return 'Торшер ' + PLUGIN_VER + ': ошибок за сессию не зафиксировано.';
-    var lines = ['Торшер ' + PLUGIN_VER + ' (' + torsherDiagLog.length + ' записей):'];
+    if (!torsherDiagLog.length) return 'TorShare ' + PLUGIN_VER + ': ошибок за сессию не зафиксировано.';
+    var lines = ['TorShare ' + PLUGIN_VER + ' (' + torsherDiagLog.length + ' записей):'];
     for (var i = torsherDiagLog.length - 1; i >= 0; i--) {
       var r = torsherDiagLog[i];
       lines.push('[' + r.ts + '] ' + r.level + ' ' + r.ctx + (r.msg ? (': ' + r.msg) : ''));
@@ -3409,12 +3409,12 @@
         },
         {
           title: '🌐 Lampa / сторонние плагины (other): ' + b.other,
-          subtitle: 'Долгие задачи вне Торшера (по PerformanceObserver)',
+          subtitle: 'Долгие задачи вне TorShare (по PerformanceObserver)',
           action: 'noop'
         },
         {
           title: '📤 Отправить отчёт на сервер',
-          subtitle: 'Сохранить лог фризов в админке Торшера (для сетевого режима)',
+          subtitle: 'Сохранить лог фризов в админке TorShare (для сетевого режима)',
           action: 'send_perf'
         },
         {
@@ -3841,7 +3841,7 @@
         }
       }
       Lampa.Select.show({
-        title: 'Диагностика Торшера ' + PLUGIN_VER,
+        title: 'Диагностика TorShare ' + PLUGIN_VER,
         _ru_custom_select: true,
         items: items,
         onSelect: function (a) {
@@ -7962,7 +7962,7 @@
         });
         items.push({
           title: 'Убрать из «Избранного»',
-          subtitle: 'Удалить из списка избранного Торшера',
+          subtitle: 'Удалить из списка избранного TorShare',
           action: 'remove_favorite'
         });
       } else {
@@ -8039,7 +8039,7 @@
           if (item.action === 'torrent') {
             var ong = getOngoingNewEpisodeState(card);
             if (ong && ong.hasNew) {
-              noty('Торшер: ' + ong.label + ' — ищу обновлённый торрент…');
+              noty('TorShare: ' + ong.label + ' — ищу обновлённый торрент…');
               runBestTorrentSearch(card, ong.season, 'watch', {
                 minEpisode: ong.nextEp,
                 autoPlayEpisodeNum: ong.nextEp,
@@ -8112,7 +8112,7 @@
             } else if (hasTorrent) {
               var ongT = getOngoingNewEpisodeState(card);
               if (ongT && ongT.hasNew) {
-                noty('Торшер: ' + ongT.label + ' — ищу обновлённый торрент…');
+                noty('TorShare: ' + ongT.label + ' — ищу обновлённый торрент…');
                 runBestTorrentSearch(card, ongT.season, 'watch', {
                   minEpisode: ongT.nextEp,
                   autoPlayEpisodeNum: ongT.nextEp,
@@ -8378,7 +8378,7 @@
             params &&
             !params._ruOwn &&
             typeof params.title === 'string' &&
-            params.title.indexOf('Торшер') !== -1 &&
+            (params.title.indexOf('TorShare') !== -1 || params.title.indexOf('Торшер') !== -1) &&
             (params.title.indexOf('выбор главной') !== -1 || params.title.indexOf('главная страница') !== -1)
           ) {
             return;
@@ -8674,7 +8674,7 @@
             if (
               mParams &&
               typeof mParams.title === 'string' &&
-              mParams.title.indexOf('Торшер') !== -1 &&
+              (mParams.title.indexOf('TorShare') !== -1 || mParams.title.indexOf('Торшер') !== -1) &&
               (mParams.title.indexOf('выбор главной') !== -1 || mParams.title.indexOf('главная страница') !== -1)
             ) {
               return;
@@ -10495,7 +10495,7 @@
     };
     if (map[mode]) return map[mode];
     var full = typeof getTitleForMode === 'function' ? String(getTitleForMode(mode) || '') : '';
-    return full.replace(/^Главная\s*[-–—:]?\s*/i, '').replace(/\s*[-–—]\s*TMDB$/i, '').trim() || 'Торшер';
+    return full.replace(/^Главная\s*[-–—:]?\s*/i, '').replace(/\s*[-–—]\s*TMDB$/i, '').trim() || 'TorShare';
   }
 
   function syncMainHeaderTitle() {
@@ -11129,7 +11129,7 @@
             if (isWatchCard && clickMode === 'instant') {
               var ongClick = getOngoingNewEpisodeState(params.card);
               if (ongClick && ongClick.hasNew) {
-                noty('Торшер: ' + ongClick.label + ' — ищу обновлённый торрент…');
+                noty('TorShare: ' + ongClick.label + ' — ищу обновлённый торрент…');
                 runBestTorrentSearch(params.card, ongClick.season, 'watch', {
                   minEpisode: ongClick.nextEp,
                   autoPlayEpisodeNum: ongClick.nextEp,
@@ -11234,7 +11234,7 @@
                 return;
               }
               if (typeof runBestTorrentSearch === 'function') {
-                noty('Торшер: подбираю качество под это устройство…');
+                noty('TorShare: подбираю качество под это устройство…');
                 runBestTorrentSearch(params.card, reqSeason, 'watch', {
                   autoPlayEpisodeNum: reqEp,
                   autoPlaySeason: reqSeason,
@@ -11412,7 +11412,7 @@
         if (countdown) { countdown.stop(); countdown = null; }
         try {
           if (typeof window.$ === 'function') {
-            $('.selectbox__title').text('Торшер ' + PLUGIN_VER + ' — выбор главной');
+            $('.selectbox__title').text('TorShare ' + PLUGIN_VER + ' — выбор главной');
           }
         } catch (e) {}
       }
@@ -11535,8 +11535,8 @@
         Lampa.Select.show({
           _ruOwn: true,
           title: withTimer
-            ? ('Торшер ' + PLUGIN_VER + ' — ' + autoTitle + ' (' + remainingSec + 'с)')
-            : ('Торшер ' + PLUGIN_VER + ' — выбор главной'),
+            ? ('TorShare ' + PLUGIN_VER + ' — ' + autoTitle + ' (' + remainingSec + 'с)')
+            : ('TorShare ' + PLUGIN_VER + ' — выбор главной'),
           items: items,
           onSelect: function (a) {
             if (!a || !a.mode) return;
@@ -11624,7 +11624,7 @@
           function (left) {
             remainingSec = left;
             if (!closed && !timerCancelled && typeof window.$ === 'function') {
-              $('.selectbox__title').text('Торшер ' + PLUGIN_VER + ' — ' + autoTitle + ' (' + left + 'с)');
+              $('.selectbox__title').text('TorShare ' + PLUGIN_VER + ' — ' + autoTitle + ' (' + left + 'с)');
             }
           },
           function () {
@@ -14220,7 +14220,7 @@
       });
 
       Lampa.Select.show({
-        title: 'Избранное Торшера',
+        title: 'Избранное TorShare',
         _ru_custom_select: true,
         items: items,
         onSelect: function (item) {
@@ -15242,7 +15242,7 @@
       if (!window.Lampa || !Lampa.Modal || typeof window.$ !== 'function') return;
       var $html = $(
         '<div class="about">' +
-          'Вставьте JSON резервной копии «Торшер» и нажмите «Восстановить»:' +
+          'Вставьте JSON резервной копии «TorShare» и нажмите «Восстановить»:' +
           '<textarea class="ru-backup-textarea" placeholder="{&quot;plugin&quot;:&quot;torsher&quot;,...}"></textarea>' +
         '</div>'
       );
@@ -15299,7 +15299,7 @@
     try {
       if (!window.Lampa || !Lampa.Select) return;
       Lampa.Select.show({
-        title: 'Резервная копия «Торшер»',
+        title: 'Резервная копия «TorShare»',
         _ru_custom_select: true,
         items: [
           {
@@ -16017,7 +16017,7 @@
     { id: 'woman_mature_waves', name: 'Зрелая (укладка)', emoji: '💫', group: 'women', supportsGlasses: true },
     { id: 'woman_cool', name: 'Киноманка', emoji: '🕶️', group: 'women', supportsGlasses: false },
     // Символы
-    { id: 'torsher', name: 'Торшер', emoji: '🛋️', group: 'symbols', supportsGlasses: false },
+    { id: 'torsher', name: 'TorShare', emoji: '🛋️', group: 'symbols', supportsGlasses: false },
     { id: 'projector', name: 'Кинопроектор', emoji: '🎬', group: 'symbols', supportsGlasses: false },
     { id: 'clapper', name: 'Кинохлопушка', emoji: '🎞️', group: 'symbols', supportsGlasses: false },
     { id: 'crown', name: 'Корона', emoji: '👑', group: 'symbols', supportsGlasses: false },
@@ -16369,7 +16369,7 @@
     if (acc && acc.server) return acc.server;
     var raw = getSyncDefaultServer();
     if (!raw) return '';
-    if (isSyncServerViaCode()) return 'Торшер Sync';
+    if (isSyncServerViaCode()) return 'TorShare Sync';
     return raw;
   }
 
@@ -17317,7 +17317,7 @@
     if (!server || !key) {
       setSyncVisualStatus('local');
       if (opts.manual && Lampa.Noty) {
-        Lampa.Noty.show('Торшер: укажите сервер и ключ в настройках синхронизации');
+        Lampa.Noty.show('TorShare: укажите сервер и ключ в настройках синхронизации');
       }
       if (typeof opts._onDone === 'function') opts._onDone('local');
       return;
@@ -17365,21 +17365,21 @@
           updateAccountRecord(acc.id, { dirty: false, lastSyncAt: Date.now(), lastSyncStatus: 'ok' });
           syncInProgress = false;
           setSyncVisualStatus('ok');
-          if (opts.manual && Lampa.Noty) Lampa.Noty.show('Торшер: синхронизация выполнена (дельта-merge)');
+          if (opts.manual && Lampa.Noty) Lampa.Noty.show('TorShare: синхронизация выполнена (дельта-merge)');
           if (typeof opts._onDone === 'function') opts._onDone('ok');
           return;
         }
         if (mRes && mRes.offline) {
           syncInProgress = false;
           setSyncVisualStatus('offline');
-          if (opts.manual && Lampa.Noty) Lampa.Noty.show('Торшер: нет связи с сервером (работает локальная копия)');
+          if (opts.manual && Lampa.Noty) Lampa.Noty.show('TorShare: нет связи с сервером (работает локальная копия)');
           if (typeof opts._onDone === 'function') opts._onDone('offline');
           return;
         }
         if (mRes && mRes.authError) {
           syncInProgress = false;
           setSyncVisualStatus('auth_error');
-          if (opts.manual && Lampa.Noty) Lampa.Noty.show('Торшер: неверный ключ синхронизации');
+          if (opts.manual && Lampa.Noty) Lampa.Noty.show('TorShare: неверный ключ синхронизации');
           if (typeof opts._onDone === 'function') opts._onDone('auth_error');
           return;
         }
@@ -17402,7 +17402,7 @@
         syncInProgress = false;
         setSyncVisualStatus('offline');
         if (opts.manual && Lampa.Noty) {
-          Lampa.Noty.show('Торшер: нет связи с сервером (работает локальная копия)');
+          Lampa.Noty.show('TorShare: нет связи с сервером (работает локальная копия)');
         }
         if (typeof opts._onDone === 'function') opts._onDone('offline');
         return;
@@ -17412,7 +17412,7 @@
         syncInProgress = false;
         setSyncVisualStatus('auth_error');
         if (opts.manual && Lampa.Noty) {
-          Lampa.Noty.show('Торшер: неверный ключ синхронизации');
+          Lampa.Noty.show('TorShare: неверный ключ синхронизации');
         }
         if (typeof opts._onDone === 'function') opts._onDone('auth_error');
         return;
@@ -17422,7 +17422,7 @@
         lastSyncPullAt = Date.now();
         syncInProgress = false;
         setSyncVisualStatus('ok');
-        if (opts.manual && Lampa.Noty) Lampa.Noty.show('Торшер: данные актуальны');
+        if (opts.manual && Lampa.Noty) Lampa.Noty.show('TorShare: данные актуальны');
         if (opts.reason === 'startup' && typeof ensureCustomMainIfNeeded === 'function') {
           setTimeout(function () { ensureCustomMainIfNeeded(); }, 120);
         }
@@ -17572,15 +17572,15 @@
           syncInProgress = false;
           setSyncVisualStatus(resSt);
           if (opts.manual) {
-            noty(resSt === 'ok' ? 'Торшер: синхронизация выполнена'
-              : (resSt === 'auth_error' ? 'Торшер: неверный ключ синхронизации' : 'Торшер: сервер недоступен'));
+            noty(resSt === 'ok' ? 'TorShare: синхронизация выполнена'
+              : (resSt === 'auth_error' ? 'TorShare: неверный ключ синхронизации' : 'TorShare: сервер недоступен'));
           }
           if (typeof opts._onDone === 'function') opts._onDone(resSt);
         });
       } else {
         syncInProgress = false;
         setSyncVisualStatus('ok');
-        if (opts.manual && Lampa.Noty) Lampa.Noty.show('Торшер: данные актуальны');
+        if (opts.manual && Lampa.Noty) Lampa.Noty.show('TorShare: данные актуальны');
         if (typeof opts._onDone === 'function') opts._onDone('ok');
       }
     }, getHeaders);
@@ -17668,7 +17668,7 @@
     });
     if (!eligible.length) {
       if (opts.manual && Lampa.Noty) {
-        Lampa.Noty.show('Торшер: укажите сервер и ключ в настройках синхронизации');
+        Lampa.Noty.show('TorShare: укажите сервер и ключ в настройках синхронизации');
       }
       return;
     }
@@ -17683,8 +17683,8 @@
         allAccountsSyncRunning = false;
         updateHeaderAccountIcon();
         if (opts.manual && Lampa.Noty) {
-          if (errCount === 0) Lampa.Noty.show('Торшер: синхронизировано аккаунтов: ' + okCount + '/' + eligible.length);
-          else Lampa.Noty.show('Торшер: синхронизировано ' + okCount + '/' + eligible.length + ' (ошибок: ' + errCount + ')');
+          if (errCount === 0) Lampa.Noty.show('TorShare: синхронизировано аккаунтов: ' + okCount + '/' + eligible.length);
+          else Lampa.Noty.show('TorShare: синхронизировано ' + okCount + '/' + eligible.length + ' (ошибок: ' + errCount + ')');
         }
         return;
       }
@@ -18172,7 +18172,7 @@
       ((acc.token || acc.key) ? { title: 'Логин для друзей: ' + (acc.login ? '@' + acc.login : 'не задан'), subtitle: 'Можно сменить — привязан к вашему ключу и ID', action: 'login' } : null),
       (acc.isKids
         ? { title: '🎭 Аватар: ' + (curKidsAv ? (curKidsAv.emoji + ' ' + curKidsAv.name) : '🐱 Котик'), subtitle: 'Витрина детских героев, фей, принцесс и зверят', action: 'avatar_showcase' }
-        : { title: '🎭 Иконка профиля: ' + (curAdultAvMeta ? curAdultAvMeta.label : '🛋️ Торшер'), subtitle: 'Портреты (с очками или без) и символы Торшера', action: 'avatar_showcase' }),
+        : { title: '🎭 Иконка профиля: ' + (curAdultAvMeta ? curAdultAvMeta.label : '🛋️ TorShare'), subtitle: 'Портреты (с очками или без) и символы TorShare', action: 'avatar_showcase' }),
       { title: acc.isKids ? '🎨 Цвет фона аватара' : '🎨 Цвет иконки', subtitle: acc.isKids ? 'Меняет цвет кружка за персонажем на всех устройствах' : 'Акцентный цвет иконки и ободка на всех устройствах', action: 'color' },
       { title: (acc.isKids ? '🧸 Детский профиль и PIN (ВКЛ)' : '🧸 Детский профиль и PIN-код'), action: 'kids_pin' },
       { title: 'Ключ: ' + (acc.key ? ('••••' + String(acc.key).slice(-4)) : 'Не задан'), action: 'key' },
@@ -18852,14 +18852,14 @@
 
         // 8. Настройки Торшера
         items.push({
-          title: '⚙ Настройки Торшера',
+          title: '⚙ Настройки TorShare',
           subtitle: 'Все разделы настроек плагина',
           action: 'open_settings'
         });
       }
 
       Lampa.Select.show({
-        title: isKids ? ('Детский профиль · ' + active.name) : 'Профиль Торшера',
+        title: isKids ? ('Детский профиль · ' + active.name) : 'Профиль TorShare',
         items: items,
         onSelect: function (a) {
           if (!a) return;
@@ -18908,7 +18908,7 @@
       var key = String((acc && (acc.token || acc.key)) || '').trim();
       var st = (!server || !key) ? 'local' : (syncInProgress ? 'syncing' : ((acc && acc.lastSyncStatus) || syncLastStatus || 'local'));
 
-      $btn.attr('title', 'Торшер: ' + (acc ? acc.name : 'Аккаунт') + ' (' + formatSyncStatusLine(acc) + ')');
+      $btn.attr('title', 'TorShare: ' + (acc ? acc.name : 'Аккаунт') + ' (' + formatSyncStatusLine(acc) + ')');
       var iconHtml = (acc && acc.isKids && typeof getKidsAvatarSvg === 'function')
         ? getKidsAvatarSvg(acc.kidsAvatar || 'cat', acc.kidsColor || '#f59e0b', true)
         : getAdultAvatarSvg(acc && acc.avatar, color, true);
@@ -19084,7 +19084,7 @@
             : (pendingMode && isValidConcreteMode(pendingMode) ? pendingMode : currentMode);
           if (!active || active.component === 'main') {
             if (stayMode === 'standard') {
-              if (nextOn && Lampa.Noty) Lampa.Noty.show('Режим «Лучшее за 12 мес.» работает в разделах Торшера');
+              if (nextOn && Lampa.Noty) Lampa.Noty.show('Режим «Лучшее за 12 мес.» работает в разделах TorShare');
             } else {
               reloadMain(stayMode, false);
             }
@@ -19531,7 +19531,7 @@
       }
 
       var $btn = $(
-        '<div class="head__action selector ru-head-account" title="Профиль Торшера (долгое нажатие — светофор)">' +
+        '<div class="head__action selector ru-head-account" title="Профиль TorShare (долгое нажатие — светофор)">' +
           '<span class="ru-head-account__ico"></span>' +
           '<span class="ru-head-dot ru-head-dot--local"></span>' +
         '</div>'
@@ -20068,7 +20068,7 @@
           if (activeTorrentSessionCard && typeof offerDeadTorrentReplacement === 'function') {
             // При ручном открытии сериала без автозапуска и без явной ошибки — не перекрываем экран, а показываем мягкий тост
             if (isTvSession && !wantEp && !wantMovie && !preloadSt.hasError) {
-              if (typeof noty === 'function') noty('Торшер: торрент долго отвечает — можно вернуться назад и выбрать другую раздачу');
+              if (typeof noty === 'function') noty('TorShare: торрент долго отвечает — можно вернуться назад и выбрать другую раздачу');
             } else {
               offerDeadTorrentReplacement(activeTorrentSessionCard, pendingAutoPlayEpisodeTarget);
               armDeadTorrentAutoCloseWatcher(expectedGen);
@@ -21392,7 +21392,7 @@
       else backToController('settings_component');
     };
     if (!acc || !getEffectiveServerUrl(acc) || !String(acc.token || acc.key || '').trim()) {
-      noty('Сначала войдите в сетевой аккаунт Торшера в разделе «Синхронизация»');
+      noty('Сначала войдите в сетевой аккаунт TorShare в разделе «Синхронизация»');
       return;
     }
     noty('☁️ Загружаем профили TorrServer с сервера...');
@@ -22054,7 +22054,7 @@
       else openDevicesAndServerSubmenu(getActiveAccount());
     };
     if (!target || !getEffectiveServerUrl(target) || !String(target.token || target.key || '').trim()) {
-      noty('Сначала войдите в сетевой аккаунт Торшера');
+      noty('Сначала войдите в сетевой аккаунт TorShare');
       return;
     }
     noty('📱 Загружаем список ваших устройств...');
@@ -22801,7 +22801,7 @@
               failUntil: Date.now() + PARSER_FAIL_COOLDOWN_MS
             };
             if (idx + 1 < chain.length && Lampa.Noty) {
-              Lampa.Noty.show('Торшер: ' + candidate.name + ' не отвечает → ' + chain[idx + 1].name);
+              Lampa.Noty.show('TorShare: ' + candidate.name + ' не отвечает → ' + chain[idx + 1].name);
             }
             tryIndex(idx + 1);
           }, PARSER_SEARCH_TIMEOUT_MS);
@@ -22828,7 +22828,7 @@
                 } else {
                   lastEmptyData = data;
                   if (idx + 1 < chain.length) {
-                    noty('Торшер: ' + candidate.name + ' пуст → ' + chain[idx + 1].name);
+                    noty('TorShare: ' + candidate.name + ' пуст → ' + chain[idx + 1].name);
                     tryIndex(idx + 1);
                   } else {
                     finishFailure();
@@ -22847,7 +22847,7 @@
                   failUntil: Date.now() + PARSER_FAIL_COOLDOWN_MS
                 };
                 if (idx + 1 < chain.length) {
-                  noty('Торшер: ошибка ' + candidate.name + ' → ' + chain[idx + 1].name);
+                  noty('TorShare: ошибка ' + candidate.name + ' → ' + chain[idx + 1].name);
                   tryIndex(idx + 1);
                 } else {
                   finishFailure();
@@ -23802,7 +23802,7 @@
     if (Lampa.Noty) {
       var msg = actionMode === 'copy_magnet'
         ? '📋 Ищу раздачу для копирования magnet'
-        : (isDownload ? 'Торшер: подбираю лучший торрент для скачивания' : 'Торшер: подбираю лучший торрент');
+        : (isDownload ? 'TorShare: подбираю лучший торрент для скачивания' : 'TorShare: подбираю лучший торрент');
       if (isCardTv(safeCard) && targetSeason > 0) msg += ' (Сезон ' + targetSeason + ')';
       Lampa.Noty.show(msg + '…');
     }
@@ -23833,9 +23833,9 @@
         if (!best) {
           if (Lampa.Noty) {
             if (minEpReq > 0) {
-              Lampa.Noty.show('Торшер: ' + minEpReq + '-я серия ещё не появилась на трекерах — открываю список');
+              Lampa.Noty.show('TorShare: ' + minEpReq + '-я серия ещё не появилась на трекерах — открываю список');
             } else {
-              Lampa.Noty.show('Торшер: подходящая раздача не найдена — открываю список');
+              Lampa.Noty.show('TorShare: подходящая раздача не найдена — открываю список');
             }
           }
           openDirectTorrentSearch(safeCard);
@@ -24001,7 +24001,7 @@
     }
 
     function finalParserFail() {
-      noty('Торшер: ошибка парсера — открываю список торрентов');
+      noty('TorShare: ошибка парсера — открываю список торрентов');
       openDirectTorrentSearch(safeCard);
     }
 
@@ -24802,7 +24802,7 @@
             torsherSvg +
           '</div>' +
           '<div class="ru-splash-brand">' +
-            '<div class="ru-splash-title">ТОРШЕР</div>' +
+            '<div class="ru-splash-title">TORSHARE</div>' +
             '<div class="ru-splash-ver">' + PLUGIN_VER + '</div>' +
           '</div>' +
         '</div>'
@@ -25405,8 +25405,8 @@
         });
       }
       items.push({
-        title: '⚙ Все настройки Торшера',
-        subtitle: 'Открыть правое меню настроек Торшера',
+        title: '⚙ Все настройки TorShare',
+        subtitle: 'Открыть правое меню настроек TorShare',
         action: 'open_settings'
       });
 
@@ -26085,7 +26085,7 @@
     if (!presets || !presets.length || typeof window.$ !== 'function') return null;
     var bgPosterUrl = (typeof resolveTmdbPosterUrl === 'function') ? resolveTmdbPosterUrl(movie) : '';
     var $wrap = $('<div class="ru-tor-quick-wrap"></div>');
-    $wrap.append('<div class="ru-tor-quick-head"><span>⚡ Быстрый выбор Торшера</span><span class="ru-tor-quick-sub">· ' + escSvgText(headSub || '') + '</span></div>');
+    $wrap.append('<div class="ru-tor-quick-head"><span>⚡ Быстрый выбор TorShare</span><span class="ru-tor-quick-sub">· ' + escSvgText(headSub || '') + '</span></div>');
     var $row = $('<div class="ru-tor-quick-row"></div>');
 
     presets.forEach(function (pr) {
@@ -26289,7 +26289,7 @@
         return;
       }
 
-      $host.html('<div class="ru-card-quick-loading">⚡ Торшер подбирает лучшие торренты…</div>');
+      $host.html('<div class="ru-card-quick-loading">⚡ TorShare подбирает лучшие торренты…</div>');
 
       setTimeout(function () {
         try {
@@ -26570,7 +26570,7 @@
 
     function formatRow(c, r) {
       var maskSyncUrl = c.id === 'sync' && typeof isSyncServerViaCode === 'function' && isSyncServerViaCode();
-      var displayUrl = maskSyncUrl ? 'Торшер Sync' : c.url;
+      var displayUrl = maskSyncUrl ? 'TorShare Sync' : c.url;
       if (!c.url) return { title: '⚪ ' + c.label + ': не настроен', subtitle: 'Адрес не указан в настройках', action: 'noop' };
       if (!r) return { title: '⏳ ' + c.label + ': проверка...', subtitle: displayUrl, action: 'noop' };
       var icon = !r.ok ? '🔴' : (r.ms <= 800 ? '🟢' : '🟡');
@@ -26626,7 +26626,7 @@
       });
     }
 
-    noty('Торшер: проверяем связь со всеми узлами...');
+    noty('TorShare: проверяем связь со всеми узлами...');
     for (var k = 0; k < checks.length; k++) {
       headerTrafficLightState.nodes[checks[k].id] = {
         status: checks[k].url ? 'checking' : 'unconfigured',
@@ -26716,7 +26716,7 @@
       function handleFreshResults(results) {
         var fresh = pickBestTorrentFromResults(safeCard, results || [], targetSeason, cfg, { minEpisode: targetEp });
         if (!fresh || !fresh.item) {
-          noty('Торшер: ' + targetEp + '-я серия пока не появилась на трекерах');
+          noty('TorShare: ' + targetEp + '-я серия пока не появилась на трекерах');
           return;
         }
         var summary = buildBestTorrentSummaryLine(fresh);
@@ -27808,7 +27808,7 @@
         offItems.push({ title: '⚙️ Настроить сервер синхронизации', subtitle: (typeof getSyncServerDisplayName === 'function' ? getSyncServerDisplayName() : getSyncDefaultServer()) || 'Адрес не задан', action: 'server' });
       }
       Lampa.Select.show({
-        title: (typeof isActiveProfileKids === 'function' && isActiveProfileKids()) ? 'Советы от семьи' : 'Друзья и семья Торшера',
+        title: (typeof isActiveProfileKids === 'function' && isActiveProfileKids()) ? 'Советы от семьи' : 'Друзья и семья TorShare',
         items: offItems,
         onSelect: function (it) {
           if (!it) return;
@@ -30232,7 +30232,7 @@
     var markOnboarded = ctx.markOnboarded;
     var closeOnboardingOverlay = ctx.closeOnboardingOverlay;
     var renderStep = ctx.renderStep;
-        $head.append($('<div class="ru-onb-title"></div>').text(isAddUser ? 'Новый профиль — Шаг 1 из 3' : 'Добро пожаловать в Торшер!'));
+        $head.append($('<div class="ru-onb-title"></div>').text(isAddUser ? 'Новый профиль — Шаг 1 из 3' : 'Добро пожаловать в TorShare!'));
         $head.append($('<div class="ru-onb-sub"></div>').text('Выберите, как создать или подключить профиль на этом устройстве'));
 
         addOptionItem({
@@ -30753,7 +30753,7 @@
           state.focusIdx = 0;
           renderStep();
         });
-        addFooterBtn('✅ Завершить и открыть Торшер', true, finishAndApply);
+        addFooterBtn('✅ Завершить и открыть TorShare', true, finishAndApply);
   }
 
   function openOnboardingWizard(opts) {
@@ -31060,7 +31060,7 @@
 
       var targetMode = (activeNow && activeNow.isKids) ? 'kids_home' : (modeToSave === 'ask' ? 'ru' : (modeToSave || 'combo'));
       currentMode = targetMode;
-      noty('✅ Торшер настроен! Приятного просмотра');
+      noty('✅ TorShare настроен! Приятного просмотра');
       setTimeout(function () {
         if (typeof reloadMain === 'function') reloadMain(targetMode, false);
         if (typeof syncAllAccounts === 'function') {
@@ -31227,7 +31227,7 @@
   // --- v0.99.21: Кнопка «👥 Сменить пользователя» в диалоге выхода из Lampa ---
   function isExitDialogContext(titleStr, bodyStr, listArr) {
     var combined = (String(titleStr || '') + ' ' + String(bodyStr || '')).toLowerCase();
-    if (/торшер|удалить|сброс|очистить|парол|пин|pin|ключ|синхрониз|бэкап/i.test(combined)) return false;
+    if (/torshare|торшер|удалить|сброс|очистить|парол|пин|pin|ключ|синхрониз|бэкап/i.test(combined)) return false;
     if (/выход|выйти|действительно\s+хотите\s+выйти|закрыть\s+(приложени|ламп|lampa)|exit\s*(app|lampa)?|quit\s*(app)?|close\s+app|are\s+you\s+sure.*exit/i.test(combined)) return true;
     if (Array.isArray(listArr) && listArr.length) {
       var hasExitWord = false;
@@ -31680,16 +31680,10 @@
     return 'quick';
   }
 
+  var GITHUB_HELP_GUIDE_URL = 'https://magnifalex.github.io/torshare/docs/help.html';
+
   function getConfiguredHelpBaseUrl() {
-    try {
-      var acc = typeof getActiveAccount === 'function' ? getActiveAccount() : null;
-      var srv = typeof getEffectiveServerUrl === 'function' ? getEffectiveServerUrl(acc) : '';
-      srv = String(srv || '').trim().replace(/\/+$/, '');
-      if (!srv) return '';
-      return srv + '/I.html';
-    } catch (e) {
-      return '';
-    }
+    return GITHUB_HELP_GUIDE_URL;
   }
 
   function getHelpGuideUrl(section, deviceMode) {
@@ -31777,7 +31771,7 @@
       var $ov = $(
         '<div id="ru-help-overlay" class="ru-help-overlay">' +
           '<div class="ru-help-topbar">' +
-            '<div class="ru-help-title">❓ Справка по Торшеру</div>' +
+            '<div class="ru-help-title">❓ Справка TorShare</div>' +
             '<div class="ru-help-actions">' +
               (hideServerUrl ? '' : '<div class="ru-help-btn selector" data-act="ext">↗ В браузере</div>') +
               '<div class="ru-help-btn ru-help-btn--close selector" data-act="close">✕ Закрыть</div>' +
@@ -31810,7 +31804,7 @@
         } else {
           $qrBox.text('QR недоступен');
         }
-        $qrUrl.text((typeof isSyncServerViaCode === 'function' && isSyncServerViaCode()) ? 'Торшер Sync · Справка' : baseUrl.replace(/^https?:\/\//i, ''));
+        $qrUrl.text((typeof isSyncServerViaCode === 'function' && isSyncServerViaCode()) ? 'TorShare Sync · Справка' : baseUrl.replace(/^https?:\/\//i, ''));
       }
       updateQrPanel();
 
@@ -31887,7 +31881,7 @@
         return;
       }
       var $btn = $(
-        '<div class="head__action selector ru-head-help" title="Справка по Торшеру">' +
+        '<div class="head__action selector ru-head-help" title="Справка TorShare">' +
           '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
             '<circle cx="12" cy="12" r="9.5"></circle>' +
             '<path d="M9.4 9.2a2.7 2.7 0 0 1 5.2.9c0 1.8-2.6 2.3-2.6 3.9"></path>' +
@@ -32979,7 +32973,7 @@
     $container.find('.settings-folder[data-ru-hidden-setting="1"]').each(function () {
       var $el = $(this);
       var comp = String($el.attr('data-component') || '');
-      if (comp.toLowerCase() === p) return; // старую обёртку Торшера в «Прочее» не дублируем
+      if (comp.toLowerCase() === p) return; // старую обёртку TorShare в «Прочее» не дублируем
       var title = $.trim($el.find('.settings-folder__name').text() || $el.text() || comp);
       var key = (comp || title).toLowerCase();
       if (!key || seen[key]) return;
@@ -33476,7 +33470,7 @@
 
       Lampa.SettingsApi.addComponent({
         component: PLUGIN_ID,
-        name: 'Торшер',
+        name: 'TorShare',
         icon: getTorsherLampIconSvg('#f5c518')
       });
 
@@ -33549,9 +33543,9 @@
         { id: 'grp_ui', name: '🏠 Главная и интерфейс', desc: 'Старт, таймеры, «Моя комбинация», порядок рядов, золотой стиль, анимация, шапка', onChange: function () { openSettingsSubmenu(COMP_UI); } },
         { id: 'grp_torrents', name: '🎬 Торренты, парсеры и скачивание', desc: 'Публичные парсеры, автоподбор качества (локально), торрент-клиент, автозапуск', onChange: function () { openSettingsSubmenu(COMP_TORRENTS); } },
         { id: 'grp_lists', name: '📺 Списки и просмотры', desc: 'Смотрю сейчас, Избранное, Просмотрено, новые серии онгоингов, детский режим', onChange: function () { openSettingsSubmenu(COMP_LISTS); } },
-        { id: 'grp_sync', name: '☁ Синхронизация и профили', desc: 'Сервер синхронизации, ключ, аккаунты Торшера, ручная синхронизация', onChange: function () { openSettingsSubmenu(COMP_SYNC); } },
+        { id: 'grp_sync', name: '☁ Синхронизация и профили', desc: 'Сервер синхронизации, ключ, аккаунты TorShare, ручная синхронизация', onChange: function () { openSettingsSubmenu(COMP_SYNC); } },
         { id: 'grp_maint', name: '🛠 Обслуживание', desc: 'Применить главную, кэш, резервная копия, сброс · ' + PLUGIN_VER, onChange: function () { openSettingsSubmenu(COMP_MAINT); } },
-        { id: 'apply_quick', name: '↻ Применить и обновить главную', desc: 'Торшер ' + PLUGIN_VER + ' — перерисовать главную с текущими настройками', onChange: applyAndRefreshHome }
+        { id: 'apply_quick', name: '↻ Применить и обновить главную', desc: 'TorShare ' + PLUGIN_VER + ' — перерисовать главную с текущими настройками', onChange: applyAndRefreshHome }
       ]);
 
       // === 1. ГЛАВНАЯ И ИНТЕРФЕЙС (включая «Мою комбинацию») ===
@@ -33732,13 +33726,13 @@
       addSettingsTrigger(COMP_UI, 'local_home_per_device', 'Своя главная страница для этого устройства', 'По умолчанию главная страница профиля синхронизируется между устройствами. Включите, чтобы задавать свой стартовый экран отдельно', false);
       addSettingsTrigger(COMP_UI, 'disable_all_timers', '⏱ Выключить все таймеры', 'Отключает все таймеры обратного отсчёта и автопереходы (стартовое окно, «Кто смотрит?», меню долгого нажатия, советы друзей, Undo, превью Play). По умолчанию включено — выключите, чтобы вернуть таймеры', true);
       addSettingsSelect(COMP_UI, 'start_timer_sec', 'Таймер стартового окна', 'Через сколько секунд автоматически открыть последний режим (работает, если выключена опция «Выключить все таймеры»)', { '0': 'Выкл (без автозапуска)', '5': '5 секунд', '8': '8 секунд', '12': '12 секунд' }, '8');
-      addSettingsSelect(COMP_UI, 'splash_mode', 'Анимация Торшера при запуске', 'Золотая заставка с версией ' + PLUGIN_VER + ' (автоотключение в лайт-режиме)', { splash: 'Заставка (абажур + цепочка)', icon: 'Только свечение иконки', off: 'Выкл' }, 'splash');
+      addSettingsSelect(COMP_UI, 'splash_mode', 'Анимация TorShare при запуске', 'Золотая заставка с версией ' + PLUGIN_VER + ' (автоотключение в лайт-режиме)', { splash: 'Заставка (абажур + цепочка)', icon: 'Только свечение иконки', off: 'Выкл' }, 'splash');
       var isTvKbLocked = (typeof isTrueTvPlatformForKeyboard === 'function' && isTrueTvPlatformForKeyboard());
       addSettingsButton(
         COMP_UI,
         'lampa_keyboard_type_btn',
         isTvKbLocked ? 'Клавиатура Lampa (ТВ — всегда для пульта)' : 'Тип штатной клавиатуры Lampa (пульт / Android)',
-        isTvKbLocked ? 'На Android TV, LG WebOS/MSX и Tizen Торшер всегда использует экранную клавиатуру Lampa во всех полях ввода' : 'Переключить встроенную экранную клавиатуру Lampa для пульта (lampa) или системную Android (integrate)',
+        isTvKbLocked ? 'На Android TV, LG WebOS/MSX и Tizen TorShare всегда использует экранную клавиатуру Lampa во всех полях ввода' : 'Переключить встроенную экранную клавиатуру Lampa для пульта (lampa) или системную Android (integrate)',
         function () {
           var tvNow = (typeof isTrueTvPlatformForKeyboard === 'function' && isTrueTvPlatformForKeyboard());
           if (tvNow) {
@@ -33765,9 +33759,9 @@
           });
         }
       );
-      addSettingsTrigger(COMP_UI, 'gold_accent', 'Золотой стиль Торшера', 'Золотистые акценты иконки, прогресс-баров и активных элементов', true, applyTorsherVisualPrefs);
-      addSettingsTrigger(COMP_UI, 'hide_head_dots', 'Скрыть 3-точечный индикатор в шапке', 'Убирает узкую вертикальную иконку из 3 точек рядом с иконкой Торшера', true, applyTorsherVisualPrefs);
-      addSettingsTrigger(COMP_UI, 'strict_clean_header', 'Чистая верхняя панель (скрывать чужие кнопки)', 'Скрывает рекламные, праздничные и сторонние кнопки Lampa в шапке, оставляя только Поиск, Настройки и кнопки Торшера', true, applyTorsherVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'gold_accent', 'Золотой стиль TorShare', 'Золотистые акценты иконки, прогресс-баров и активных элементов', true, applyTorsherVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'hide_head_dots', 'Скрыть 3-точечный индикатор в шапке', 'Убирает узкую вертикальную иконку из 3 точек рядом с иконкой TorShare', true, applyTorsherVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'strict_clean_header', 'Чистая верхняя панель (скрывать чужие кнопки)', 'Скрывает рекламные, праздничные и сторонние кнопки Lampa в шапке, оставляя только Поиск, Настройки и кнопки TorShare', true, applyTorsherVisualPrefs);
       addSettingsTrigger(COMP_UI, 'lite_mode', 'Режим слабого устройства (Android TV)', 'Отключает заставку, фоновый опрос и облегчает ряды (локально для устройства)', false, markDirty);
       addSettingsButton(COMP_UI, 'combo_hub_btn', '🧩 Конструктор: Моя комбинация', 'Пресеты, выбор рядов, порядок и сброс — всё в одном меню', openComboHubMenu);
 
@@ -33905,10 +33899,10 @@
         { id: 'sync_tv_code_login_btn', name: '📺 Войти по 6-значному коду (ТВ)', desc: 'Быстрый вход на телевизоре по одноразовому коду с телефона или админки', onChange: function () { if (typeof openTvCodeLoginFlow === 'function') openTvCodeLoginFlow(getActiveAccount()); } },
         { id: 'sync_tv_code_issue_btn', name: '📲 Получить код для входа на ТВ', desc: 'Сгенерировать одноразовый 6-значный код (действует 5 минут)', onChange: function () { if (typeof openIssueTvCodeModal === 'function') openIssueTvCodeModal(getActiveAccount()); } },
         { id: 'sync_linked_profiles_btn', name: '🔗 Связанные профили (подтянуть / отвязать)', desc: 'Добавить на это устройство профили с других устройств или отвязать лишние (только для взрослых)', onChange: function () { if (typeof openLinkedProfilesSettingsMenu === 'function') openLinkedProfilesSettingsMenu(getActiveAccount()); } },
-        { id: 'accounts_manage_btn', name: 'Управление профилями Торшера', desc: 'Добавить, настроить, переключить или удалить профили на устройстве', onChange: function () { if (typeof openManageProfilesMenu === 'function') openManageProfilesMenu(); else openAccountQuickMenu(); } }
+        { id: 'accounts_manage_btn', name: 'Управление профилями TorShare', desc: 'Добавить, настроить, переключить или удалить профили на устройстве', onChange: function () { if (typeof openManageProfilesMenu === 'function') openManageProfilesMenu(); else openAccountQuickMenu(); } }
       ]);
       addSettingsTrigger(COMP_SYNC, 'sync_ask_account', 'Спрашивать профиль при запуске Lampa', 'Если выключить — Lampa сразу откроется в последнем профиле (удобно, если детский профиль нужен только иногда)', true);
-      addSettingsTrigger(COMP_SYNC, 'sync_hide_lampa_profile', 'Иконка аккаунта Торшера вместо профиля Lampa', 'Скрывать стандартную иконку профиля Lampa в шапке', true, updateHeaderAccountIcon);
+      addSettingsTrigger(COMP_SYNC, 'sync_hide_lampa_profile', 'Иконка аккаунта TorShare вместо профиля Lampa', 'Скрывать стандартную иконку профиля Lampa в шапке', true, updateHeaderAccountIcon);
       addSettingsButton(COMP_SYNC, 'sync_now_btn', 'Синхронизировать сейчас', 'Запустить обмен списками, просмотрами и таймкодами с сервером', function () {
         syncAllAccounts({ reason: 'manual', manual: true });
       });
@@ -33925,7 +33919,7 @@
         { id: 'diagnostics_btn', name: 'Диагностика и лог ошибок', desc: 'Просмотр и копирование последних предупреждений и ошибок плагина', onChange: openDiagnosticsMenu },
         { id: 'reset_all', name: 'Сбросить настройки по умолчанию', desc: 'Вернуть все категории, комбинацию, порядок рядов и окно выбора', onChange: resetAllSettings }
       ]);
-      addSettingsTitle(COMP_MAINT, 'О плагине: Торшер ' + PLUGIN_VER + ' (beta)');
+      addSettingsTitle(COMP_MAINT, 'О плагине: TorShare ' + PLUGIN_VER + ' (beta)');
     } catch (e) {
       logWarn('addSettingsSection', e);
     }
