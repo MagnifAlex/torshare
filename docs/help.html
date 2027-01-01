@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>I.html — Торшер: Полная справка пользователя</title>
+<style>
+  :root {
+    --bg: #0b0f19;
+    --bg-elev: #121827;
+    --card: #161e31;
+    --card-soft: #1b253d;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(250, 204, 21, 0.42);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --gold: #facc15;
+    --gold-dim: rgba(250, 204, 21, 0.14);
+    --green: #22c55e;
+    --blue: #38bdf8;
+    --purple: #c084fc;
+    --pink: #fb7185;
+    --cyan: #2dd4bf;
+    --orange: #fb923c;
+    --red: #f87171;
+    --radius: 16px;
+    --header-h: 170px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; background: var(--bg); color: var(--text); }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at 12% 0%, rgba(250, 204, 21, 0.08), transparent 42%), var(--bg);
+    color: var(--text);
+    line-height: 1.56;
+    font-size: 15.5px;
+    padding-bottom: 84px;
+  }
+
+  /* Compact sticky header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(11, 15, 25, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 10px 14px 8px;
+  }
+  body.is-embed .topbar-inner { padding-top: 8px; }
+  body.is-embed .brand { display: none; }
+
+  .brand-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  body.is-embed .brand-row {
+    justify-content: flex-start;
+    margin-bottom: 7px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-logo {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(250, 204, 21, 0.05));
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold);
+    flex-shrink: 0;
+  }
+  .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+
+  /* Device mode toggle */
+  .mode-switch {
+    display: inline-flex;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 3px;
+  }
+  .mode-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mode-btn.active { background: var(--gold); color: #0b0f19; }
+
+  /* Search box */
+  .search-wrap { position: relative; margin-bottom: 7px; }
+  .search-input {
+    width: 100%;
+    padding: 10px 38px 10px 38px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: var(--bg-elev);
+    color: var(--text);
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.16);
+  }
+  .search-input::placeholder { color: #7a8aa3; }
+  .search-ico {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 0;
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .search-clear.visible { display: inline-flex; }
+
+  /* Single-line scrollable quick chips */
+  .search-chips {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    margin-bottom: 7px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .search-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .chip:hover, .chip.active {
+    background: var(--gold-dim);
+    border-color: var(--border-strong);
+    color: var(--gold);
+  }
+
+  /* Horizontal section nav */
+  .nav-strip {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-strip::-webkit-scrollbar { display: none; }
+  .nav-pill {
+    flex: 0 0 auto;
+    text-decoration: none;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .nav-pill:hover, .nav-pill.active {
+    background: rgba(250, 204, 21, 0.16);
+    border-color: var(--border-strong);
+    color: var(--gold);
+  }
+
+  /* Main content */
+  .container { max-width: 1020px; margin: 0 auto; padding: 14px 14px 0; }
+  .search-status {
+    display: none;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: rgba(250, 204, 21, 0.1);
+    border: 1px solid var(--border-strong);
+    color: #fef08a;
+    font-size: 13.5px;
+    font-weight: 600;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .search-status.visible { display: flex; }
+  .search-status button {
+    border: 0;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .section {
+    margin-bottom: 24px;
+    scroll-margin-top: calc(var(--header-h) + 10px);
+  }
+  .section.highlight-pulse { animation: secPulse 1.8s ease; }
+  @keyframes secPulse {
+    0% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.5); border-radius: 18px; }
+    35% { box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.25); border-radius: 18px; }
+    100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0); border-radius: 18px; }
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+  }
+  .sec-lead {
+    margin: -4px 0 12px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 11px;
+  }
+  .grid-wide {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 11px;
+  }
+  .tile {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 15px;
+    transition: border-color .15s;
+  }
+  .tile:hover { border-color: rgba(255, 255, 255, 0.18); }
+  .tile h3 {
+    margin: 0 0 7px;
+    font-size: 15.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: 1.3;
+  }
+  .tile p { margin: 0 0 7px; color: #cbd5e1; font-size: 14px; }
+  .tile p:last-child { margin-bottom: 0; }
+  .tile ul, .tile ol {
+    margin: 6px 0 0;
+    padding-left: 19px;
+    color: #cbd5e1;
+    font-size: 13.8px;
+  }
+  .tile li { margin-bottom: 5px; }
+  .tile li:last-child { margin-bottom: 0; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 800;
+    vertical-align: middle;
+  }
+  .b-gold { background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.35); }
+  .b-green { background: rgba(34, 197, 94, 0.18); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+  .b-blue { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+  .b-purple { background: rgba(192, 132, 252, 0.18); color: #e9d5ff; border: 1px solid rgba(192, 132, 252, 0.35); }
+  .b-pink { background: rgba(251, 113, 133, 0.18); color: #fecdd3; border: 1px solid rgba(251, 113, 133, 0.35); }
+  .b-cyan { background: rgba(45, 212, 191, 0.18); color: #99f6e4; border: 1px solid rgba(45, 212, 191, 0.35); }
+  .b-orange { background: rgba(251, 146, 60, 0.18); color: #fed7aa; border: 1px solid rgba(251, 146, 60, 0.35); }
+  .b-red { background: rgba(248, 113, 113, 0.18); color: #fecaca; border: 1px solid rgba(248, 113, 113, 0.35); }
+  .b-gray { background: rgba(148, 163, 184, 0.16); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.32); }
+
+  /* Search highlight */
+  mark.hl {
+    background: rgba(250, 204, 21, 0.34);
+    color: #fff;
+    border-radius: 4px;
+    padding: 0 2px;
+  }
+
+  /* Cross-section jump link */
+  .jump-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    color: #fde047;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    border-bottom: 1px dashed rgba(250, 204, 21, 0.5);
+    cursor: pointer;
+  }
+  .jump-link:hover { color: #fff; border-bottom-color: #fff; }
+
+  /* Visual mockups */
+  .mockup {
+    background: #0d1322;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 14px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  .mockup-caption {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+  }
+  .btn-strip { display: flex; flex-wrap: wrap; gap: 7px; }
+  .mock-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .mock-btn.primary { background: #fff; color: #0b0f19; border-color: #fff; }
+  .mock-btn.gold { background: rgba(250, 204, 21, 0.16); border-color: rgba(250, 204, 21, 0.45); color: #fde047; }
+  .mock-btn.blue { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.42); color: #7dd3fc; }
+  .mock-btn.green { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.42); color: #86efac; }
+  .mock-btn.red { background: rgba(248, 113, 113, 0.16); border-color: rgba(248, 113, 113, 0.42); color: #fca5a5; }
+
+  /* Quick-pick color cards */
+  .qp-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+    gap: 9px;
+  }
+  .qp-card {
+    border-radius: 13px;
+    padding: 10px 10px 11px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(11,15,25,0.92));
+    border: 2px solid var(--c, #facc15);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .qp-tag {
+    font-size: 10.5px;
+    font-weight: 900;
+    letter-spacing: 0.03em;
+    color: #0b0f19;
+    background: var(--c, #facc15);
+    border-radius: 6px;
+    padding: 2px 6px;
+    align-self: flex-start;
+  }
+  .qp-res { font-size: 16px; font-weight: 900; color: #fff; line-height: 1.1; }
+  .qp-desc { font-size: 12px; color: #cbd5e1; line-height: 1.35; }
+
+  /* Tables */
+  .tbl-wrap {
+    overflow-x: auto;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--card);
+    margin-bottom: 12px;
+  }
+  table.guide-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    min-width: 540px;
+  }
+  table.guide-tbl th {
+    text-align: left;
+    padding: 10px 12px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--gold);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    border-bottom: 1px solid var(--border);
+  }
+  table.guide-tbl td {
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: #cbd5e1;
+    vertical-align: top;
+  }
+  table.guide-tbl tr:last-child td { border-bottom: 0; }
+  table.guide-tbl td:first-child { color: #fff; font-weight: 700; white-space: nowrap; }
+
+  /* Settings accordions */
+  details.acc {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 10px;
+    overflow: hidden;
+  }
+  details.acc[open] { border-color: rgba(250, 204, 21, 0.34); }
+  details.acc summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 13px 16px;
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    user-select: none;
+    background: rgba(255, 255, 255, 0.025);
+  }
+  details.acc summary::-webkit-details-marker { display: none; }
+  details.acc summary::after {
+    content: '▾';
+    color: var(--gold);
+    font-size: 16px;
+    transition: transform .18s;
+  }
+  details.acc[open] summary::after { transform: rotate(180deg); }
+  .acc-body { padding: 10px 14px 14px; display: grid; gap: 8px; }
+  .set-row {
+    background: rgba(11, 15, 25, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+  .set-name {
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    margin-bottom: 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .set-desc { font-size: 13.4px; color: #cbd5e1; margin: 0; }
+
+  /* Steps & links */
+  .steps { list-style: none; padding: 0; margin: 7px 0 0; }
+  .steps li {
+    position: relative;
+    padding-left: 28px;
+    margin-bottom: 7px;
+    color: #cbd5e1;
+    font-size: 13.8px;
+  }
+  .steps li:last-child { margin-bottom: 0; }
+  .steps li::before {
+    content: attr(data-n);
+    position: absolute;
+    left: 0;
+    top: 1px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--gold-dim);
+    border: 1px solid var(--border-strong);
+    color: var(--gold);
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1px solid rgba(250, 204, 21, 0.42);
+    color: #fde047;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 800;
+    word-break: break-all;
+  }
+  .ext-link:hover { background: rgba(250, 204, 21, 0.24); }
+  code.k {
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.5px;
+    color: #fde047;
+  }
+  .callout {
+    border-radius: 13px;
+    padding: 12px 14px;
+    background: rgba(56, 189, 248, 0.09);
+    border: 1px solid rgba(56, 189, 248, 0.30);
+    color: #e0f2fe;
+    font-size: 13.8px;
+    margin-top: 10px;
+  }
+  .callout.warn {
+    background: rgba(250, 204, 21, 0.09);
+    border-color: rgba(250, 204, 21, 0.35);
+    color: #fef9c3;
+  }
+
+  /* Traffic light */
+  .tl-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .tl-pill {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 13px 14px;
+    border-left: 4px solid var(--c, #22c55e);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    font-size: 13.8px;
+    color: #cbd5e1;
+  }
+  .tl-pill strong { display: block; margin-bottom: 4px; font-size: 14.5px; color: #fff; }
+
+  /* Floating scroll-to-top button */
+  .back-top {
+    position: fixed;
+    right: 16px;
+    bottom: 20px;
+    z-index: 70;
+    border: 1px solid var(--border-strong);
+    background: rgba(18, 24, 39, 0.94);
+    color: var(--gold);
+    border-radius: 999px;
+    padding: 9px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity .2s, transform .2s;
+  }
+  .back-top.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+
+  /* Device-specific hints */
+  .only-tv, .only-touch { display: none; }
+  body.mode-tv .only-tv { display: inline; }
+  body.mode-tv .only-tv-block { display: block; }
+  body.mode-touch .only-touch { display: inline; }
+  body.mode-touch .only-touch-block { display: block; }
+  .only-tv-block, .only-touch-block { display: none; }
+
+  .hidden-by-search { display: none !important; }
+  .empty-search {
+    display: none;
+    text-align: center;
+    padding: 34px 18px;
+    background: var(--card);
+    border: 1px dashed rgba(255, 255, 255, 0.18);
+    border-radius: var(--radius);
+    color: var(--muted);
+  }
+  .empty-search.visible { display: block; }
+  .empty-search strong { display: block; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+
+  .footer {
+    max-width: 1020px;
+    margin: 26px auto 0;
+    padding: 16px 14px 0;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 12.5px;
+    text-align: center;
+  }
+
+  @media (max-width: 600px) {
+    .brand-title { font-size: 16px; }
+    .sec-head { font-size: 18px; }
+    .grid, .grid-wide { grid-template-columns: 1fr; }
+    table.guide-tbl td:first-child { white-space: normal; }
+  }
+</style>
+</head>
+<body class="mode-touch">
+
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 4h8l2.2 6.5H5.8L8 4z"></path>
+            <path d="M12 10.5V20"></path>
+            <path d="M8.5 20h7"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Торшер — Полная справка</div>
+          <div class="brand-sub">Старт за 2 минуты, меню, жесты, таймеры, торренты и все настройки</div>
+        </div>
+      </div>
+      <div class="mode-switch" role="group" aria-label="Режим подсказок">
+        <button type="button" class="mode-btn" id="btnModeTv" data-mode="tv">📺 ТВ / пульт</button>
+        <button type="button" class="mode-btn active" id="btnModeTouch" data-mode="touch">📱 Телефон / планшет</button>
+      </div>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="7.5"></circle><path d="M20 20l-3.8-3.8"></path>
+      </svg>
+      <input type="search" id="searchInput" class="search-input" placeholder="Поиск по всей справке: «забыл pin», «таймер», «долгий тап», «just», «dv», «группа»…" autocomplete="off">
+      <button type="button" id="searchClear" class="search-clear" aria-label="Очистить поиск">×</button>
+    </div>
+
+    <div class="search-chips" aria-label="Быстрые вопросы">
+      <button type="button" class="chip" data-q="старт 2 минуты">Старт за 2 минуты</button>
+      <button type="button" class="chip" data-q="долгий тап">Долгий тап и таймеры</button>
+      <button type="button" class="chip" data-q="поиск торренты">Поиск торрентов</button>
+      <button type="button" class="chip" data-q="левое меню">Левое меню</button>
+      <button type="button" class="chip" data-q="настройки">Все настройки</button>
+      <button type="button" class="chip" data-q="just интро">Just Player и интро</button>
+      <button type="button" class="chip" data-q="torrserver таймкод">TorrServer и таймкоды</button>
+      <button type="button" class="chip" data-q="фиолетовый dv">Фиолетовый экран DV</button>
+      <button type="button" class="chip" data-q="забыл pin">Забыл PIN</button>
+      <button type="button" class="chip" data-q="отменить скрыл">Случайно скрыл</button>
+      <button type="button" class="chip" data-q="тормозит">Тормозит фильм</button>
+      <button type="button" class="chip" data-q="в дорогу">В дорогу</button>
+      <button type="button" class="chip" data-q="друзья группа">Друзья и группы</button>
+      <button type="button" class="chip" data-q="светофор">Не работает</button>
+    </div>
+
+    <nav class="nav-strip" aria-label="Разделы справки">
+      <a class="nav-pill active" href="#sec-start" data-sec="start">🚀 Старт за 2 мин</a>
+      <a class="nav-pill" href="#sec-quick" data-sec="quick">⚡ Быстрые решения</a>
+      <a class="nav-pill" href="#sec-header-left" data-sec="main">🧭 Шапка и меню</a>
+      <a class="nav-pill" href="#sec-gestures" data-sec="gestures">👆 Тапы и таймеры</a>
+      <a class="nav-pill" href="#sec-card" data-sec="card">🎬 Карточка</a>
+      <a class="nav-pill" href="#sec-search" data-sec="search">🔍 Поиск торрентов</a>
+      <a class="nav-pill" href="#sec-torrents" data-sec="torrents">🧲 Торренты и пресеты</a>
+      <a class="nav-pill" href="#sec-settings" data-sec="settings">⚙️ Все настройки</a>
+      <a class="nav-pill" href="#sec-profiles" data-sec="profiles">👥 Профили и друзья</a>
+      <a class="nav-pill" href="#sec-series" data-sec="series">🎙 Сериалы</a>
+      <a class="nav-pill" href="#sec-apps" data-sec="apps">📱 Just и TorrServer</a>
+      <a class="nav-pill" href="#sec-troubleshoot" data-sec="troubleshoot">🚦 Проблемы</a>
+    </nav>
+  </div>
+</header>
+
+<main class="container">
+  <div id="searchStatus" class="search-status">
+    <span id="searchStatusText"></span>
+    <button type="button" id="searchResetBtn">Показать всю справку</button>
+  </div>
+
+  <!-- 0. СТАРТ ЗА 2 МИНУТЫ -->
+  <section id="sec-start" class="section" data-section="start">
+    <h2 class="sec-head">🚀 Старт за 2 минуты (новое устройство)</h2>
+    <p class="sec-lead">Пошаговый чеклист для нового телевизора, планшета или смартфона — после этого всё работает «из коробки».</p>
+    <div class="grid">
+      <article class="tile" data-tags="старт 2 минуты первый запуск мастер первоначальной настройки 6-значный код подключение сервера секретный код 30 знаков">
+        <h3>1️⃣ Подключите профиль и синхронизацию</h3>
+        <ol class="steps">
+          <li data-n="1">При первом запуске пройдите <strong>Мастер первоначальной настройки</strong> (3 шага: профиль, стартовая страница, качество). Если у сетевого аккаунта уже настроена главная — мастер предложит <strong>сохранить её как есть</strong>. Перезапустить мастер можно в <em>Списки и просмотры</em>.</li>
+          <li data-n="2">Сервер подключается по URL или по <strong>30-значному секретному коду</strong> (при подключении по коду адрес сервера скрыт везде в интерфейсе и QR).</li>
+          <li data-n="3">На ТВ не вводите длинный ключ с пульта: на телефоне откройте <em>Профиль → 📲 Код для входа на ТВ</em>, получите <strong>6-значный код</strong> (действует 5 мин) и введите его на ТВ. Остальные профили семьи подтяните в 1 клик через <em>Профили и синхронизация → 🔗 Связанные профили</em>.</li>
+        </ol>
+      </article>
+
+      <article class="tile" data-tags="старт 2 минуты выбор качества пресет устройство тв планшет телефон">
+        <h3>2️⃣ Выберите пресет качества под экран</h3>
+        <p>Откройте <em>Настройки → Торренты и парсеры → Автоподбор лучшего торрента → Профиль устройства</em> и выберите один из 7 готовых пресетов. Качество хранится <strong>локально</strong> — 4K на телевизоре не заставит телефон качать тяжёлые файлы.</p>
+        <a class="jump-link" data-jump="torrents">Смотреть таблицу всех 7 профилей качества →</a>
+      </article>
+
+      <article class="tile" data-tags="старт 2 минуты just player torrserver облачный профиль справка qr код android tv планшет пульт вверх вниз">
+        <h3>3️⃣ Плеер, TorrServer и единая справка с QR</h3>
+        <ul>
+          <li>Установите <strong>Just Player (JASP)</strong> для пропуска интро и точного сохранения таймкодов + <strong>TorrServer</strong> (его адрес и пароль можно один раз сохранить в <strong>☁️ Профили TorrServer</strong> и применять на новых устройствах в 1 клик).</li>
+          <li>Кнопка <strong>?</strong> в шапке на всех устройствах открывает <strong>единую полную справку</strong>. На Android TV, Smart TV, ПК и на планшетах в горизонтальной ориентации справа показан <strong>QR-код</strong> для быстрого чтения со смартфона (на телефонах и в портрете QR скрыт). На ТВ страница прокручивается кнопками пульта <strong>Вверх / Вниз</strong>.</li>
+        </ul>
+        <a class="jump-link" data-jump="apps">Перейти к установке Just Player и TorrServer →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- 1. БЫСТРЫЕ РЕШЕНИЯ -->
+  <section id="sec-quick" class="section" data-section="quick">
+    <h2 class="sec-head">⚡ Быстрые решения частых ситуаций</h2>
+    <p class="sec-lead">Что нажать, если нужно решить проблему за 10 секунд.</p>
+    <div class="grid">
+      <article class="tile" data-tags="тормозит лагает буферизация зависает медленно интернет сиды макс сидов в дороге sd 480p 720p watchdog сторож">
+        <h3>🐌 Фильм тормозит или долго грузится</h3>
+        <ol class="steps">
+          <li data-n="1">В ряду «Быстрый выбор Торшера» нажмите зелёную карточку <span class="badge b-green">🔥 МАКС. СИДОВ</span> (или 1080p / 720p / SD).</li>
+          <li data-n="2">В поездке нажмите кнопку <strong>🚗 «В дороге»</strong> прямо в шапке — на 24 часа включится лёгкий пресет (по умолчанию <strong>SD / 480p</strong>, можно сменить на 720p или 1080p Эконом в настройках).</li>
+          <li data-n="3">Если раздача не стартует <strong>12 секунд</strong>, «Умный сторож» сам предложит быструю замену в 1 клик.</li>
+        </ol>
+      </article>
+
+      <article class="tile" data-tags="фиолетовый зеленый экран цвета dolby vision dv заменить раздачу черный список">
+        <h3>🟣 Фиолетовые или зелёные цвета (Dolby Vision)</h3>
+        <ol class="steps">
+          <li data-n="1"><span class="only-tv">Удерживайте <strong>OK</strong></span><span class="only-touch">Сделайте <strong>долгий тап</strong></span> на карточке в «Смотрю сейчас» → выберите <strong>«⚠ Неверные цвета (DV) — заменить раздачу»</strong> (раздача уйдёт в чёрный список).</li>
+          <li data-n="2">Чтобы не повторялось на этом экране: <em>Торренты и парсеры → Автоподбор → Dolby Vision → Исключить</em>.</li>
+        </ol>
+        <a class="jump-link" data-jump="settings">Открыть настройки Dolby Vision →</a>
+      </article>
+
+      <article class="tile" data-tags="озвучка перевод голос студия дубляж субтитры lostfilm hdrezka">
+        <h3>🎙 Нужна другая озвучка или субтитры</h3>
+        <p>Во время просмотра нажмите <span class="only-tv"><code class="k">OK</code></span><span class="only-touch">на экран</span> → иконка звуковой дорожки или субтитров. Для сериалов Торшер <strong>сам запоминает выбранную студию</strong> (LostFilm, HDRezka, Red Head Sound и др.) и в новых сериях подбирает её автоматически.</p>
+      </article>
+
+      <article class="tile" data-tags="отменить случайно скрыл просмотрено undo вернуть фильм">
+        <h3>↩️ Случайно скрыл или отметил «Просмотрено»</h3>
+        <p>Сразу после действия появляется всплывающая кнопка <strong>«Отменить» (Undo)</strong> — нажмите её, чтобы вернуть всё в 1 клик. Если уже закрыли — откройте в левом меню раздел <strong>«Скрытые»</strong> или <strong>«Просмотрено»</strong> и верните фильм обратно.</p>
+      </article>
+
+      <article class="tile" data-tags="скачать торрент magnet магнет буфер libretorrent flud долгий тап офлайн">
+        <h3>⬇ Скачать фильм или скопировать magnet</h3>
+        <p><strong>Короткий тап</strong> на <strong>⬇ Скачать</strong> в карточке подбирает раздачу с <em>Приоритетом качества</em> и передаёт её в торрент-клиент (LibreTorrent / Flud). <strong>Долгий тап</strong> на <strong>⬇</strong> (или на любую раздачу в списке <em>☰ Торренты</em>) копирует <code class="k">magnet:</code>-ссылку в буфер.</p>
+        <a class="jump-link" data-jump="apps">Подробная инструкция: как скачивать торренты →</a>
+      </article>
+
+      <article class="tile" data-tags="забыл pin пин пароль детский профиль сбросить восстановление">
+        <h3>🔐 Забыл PIN-код взрослого профиля</h3>
+        <p>На экране ввода PIN нажмите кнопку <strong>«Забыли PIN?»</strong> внизу окна — Торшер проведёт через безопасный сброс PIN-кода без потери ваших списков и истории просмотров.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 2. ШАПКА, ЛЕВОЕ МЕНЮ И МОЯ КОМБИНАЦИЯ -->
+  <section id="sec-header-left" class="section" data-section="main">
+    <h2 class="sec-head">🧭 Шапка экрана, левое меню и «Моя комбинация»</h2>
+    <p class="sec-lead">Все иконки верхней панели, полный состав левого меню, 6 готовых пресетов витрины и экран выхода.</p>
+
+    <div class="mockup">
+      <div class="mockup-caption">Иконки Торшера в верхней шапке</div>
+      <div class="btn-strip">
+        <span class="mock-btn gold">👍 Лучшее за 12 мес.</span>
+        <span class="mock-btn">🚗 В дороге (24 ч)</span>
+        <span class="mock-btn">👤 Профиль</span>
+        <span class="mock-btn">🟢🟢🟢🟢 Светофор</span>
+        <span class="mock-btn">❓ Справка</span>
+        <span class="mock-btn gold">🎚 Моя комбинация</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="tile" data-tags="шапка иконки верхняя панель палец вверх лучшее за 12 месяцев в дороге машинка профиль ползунки справка строка дайджест">
+        <h3>🔝 Иконки в шапке и строка-дайджест</h3>
+        <ul>
+          <li><strong>👍 Палец вверх</strong> — фильтр «Лучшее за последние 12 месяцев» (светится золотым, когда активен).</li>
+          <li><strong>🚗 Машинка («В дороге»)</strong> — включает на 24 часа экономный пресет качества (по умолчанию <strong>SD / 480p</strong>, настраивается в <em>Торренты и парсеры</em>) без сброса вашего домашнего профиля.</li>
+          <li><strong>👤 / 🧸 Профиль Торшера</strong> — быстрое меню профиля (переключение аккаунтов, настройки, друзья, код для ТВ).</li>
+          <li><strong>🟢🟢🟢🟢 Светофор системы</strong> — 4 живых индикатора рядом с профилем: <strong>NAS (синхронизация)</strong>, <strong>TorrServer</strong>, <strong>Парсер торрентов</strong> и <strong>TMDB API</strong> (зелёный ≤800 мс, жёлтый &gt;800 мс, красный — ошибка, серый — не настроен; скрыт в детском профиле). Нажатие открывает полную диагностику с замером задержки.</li>
+          <li><strong>❓ Знак вопроса</strong> — открывает единую полную справку сразу на разделе текущего экрана (видна при подключённом сервере, скрыта в детском профиле).</li>
+          <li><strong>🎚 Золотые ползунки</strong> — открывают конструктор <strong>«Моя комбинация»</strong> прямо с главной.</li>
+          <li><strong>Строка-дайджест профиля</strong> над полками показывает краткую сводку текущего профиля и активных списков.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="профиль меню шапки аккаунт друзья код тв сервер мои устройства управление профилями настройки выход смена профиля">
+        <h3>👤 Меню профиля и экран выхода из Lampa</h3>
+        <ul>
+          <li><strong>Текущий профиль</strong> — статус синхронизации, имя, цвет акцента, витрина аватаров (22 детских, 18 взрослых + очки), детский режим, PIN и <strong>смена @логина</strong>.</li>
+          <li><strong>Переключение профилей</strong> — сразу строками (2–3 профиля) или экран «Кто смотрит?» (4+ профилей).</li>
+          <li><strong>👥 Друзья и рекомендации</strong> · <strong>📲 Код для входа на ТВ</strong> · <strong>☁ Устройства, вход и сервер</strong> (включая <strong>📱 Мои устройства</strong> и <strong>🚦 Светофор</strong>) · <strong>🛠 Управление профилями</strong> · <strong>⚙ Настройки Торшера</strong>.</li>
+          <li><strong>Экран выхода из Lampa</strong>: при нажатии «Назад» для выхода на главной появляется окно, где можно не закрывать приложение, а <strong>в 1 клик сменить профиль</strong>.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="левое меню разделы главная моя комбинация все фильмы все сериалы мультфильмы наше кино мир тв-шоу восток азия турецкое корейское индийское аниме">
+        <h3>📂 Все разделы левого меню</h3>
+        <ul>
+          <li><strong>Главная</strong> (нажатие также тихо подтягивает свежую синхронизацию и обновляет ряд «Смотрю сейчас»).</li>
+          <li><strong>Моя комбинация</strong> — личная витрина и 6 тематических пресетов.</li>
+          <li><strong>Все фильмы</strong> (новинки/лучшее/классика — 7 рядов; 12 жанров — 48 рядов).</li>
+          <li><strong>Все сериалы</strong> (новинки/лучшее/классика — 6 рядов; 9 жанров — 36 рядов).</li>
+          <li><strong>Мультфильмы</strong> (все: Наше + СССР + Мир, полнометражные, мультсериалы, советские СССР, аниме-сказки).</li>
+          <li><strong>Наше кино</strong> (с 1992 г., жанры, мультфильмы и «Советское кино до 1991»).</li>
+          <li><strong>Мир</strong> (с 2000 г., жанры, мультфильмы, «Мировая классика 1960–1999» и стандартная Lampa).</li>
+          <li><strong>ТВ-шоу (РФ)</strong> (главная 10 рядов и 13 направлений: юмор, музыка, телеигры, реалити, ток-шоу, док).</li>
+          <li><strong>Восток и Азия</strong> («Всё вместе» + Турецкое, Корейское, Индийское — Болливуд и Южная Индия, Японское аниме без 18+). Можно разделить на 4 отдельных пункта.</li>
+          <li><strong>Личные списки со счётчиками</strong>: <em>Смотрю сейчас</em>, <em>Друзья рекомендуют</em>, <em>Избранное</em>, <em>Просмотрено</em>, <em>Скрытые</em>.</li>
+          <li><strong>Настройки</strong> и <strong>Прочее</strong> (скрытые стандартные пункты Lampa). В детском профиле остаются только 4 безопасных пункта.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="моя комбинация 6 пресетов романтика фантастика триллеры детективы комедии семейное золотой фонд управление рядами">
+        <h3>🧩 6 готовых пресетов «Моей комбинации» и управление рядами</h3>
+        <p>Не обязательно собирать главную с нуля — в «Моей комбинации» уже есть 6 тематических витрин:</p>
+        <ol class="steps">
+          <li data-n="1"><strong>Романтика</strong> (Наше, Мир, Турция, Корея, Аниме).</li>
+          <li data-n="2"><strong>Фантастика, триллеры и приключения</strong>.</li>
+          <li data-n="3"><strong>Триллеры, детективы и драмы</strong>.</li>
+          <li data-n="4"><strong>Комедии и лёгкое кино</strong>.</li>
+          <li data-n="5"><strong>Семейное и детское</strong>.</li>
+          <li data-n="6"><strong>Золотой фонд</strong> (проверенная классика и высшие рейтинги).</li>
+        </ol>
+        <p style="margin-top:8px;">Кроме того, в конструкторе и в разделах доступно <strong>управление рядами</strong>: любые лишние полки можно выключить или переставить выше/ниже.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3. ТАПЫ И ТАЙМЕРЫ -->
+  <section id="sec-gestures" class="section" data-section="gestures">
+    <h2 class="sec-head">👆 Работа с карточками: короткий/долгий тап, Undo и все таймеры</h2>
+    <p class="sec-lead">Поведение нажатий зависит от списка, в котором лежит карточка.</p>
+
+    <div class="tbl-wrap">
+      <table class="guide-tbl">
+        <thead>
+          <tr>
+            <th>Список / элемент</th>
+            <th>Короткое нажатие (<span class="only-tv">OK</span><span class="only-touch">тап</span>)</th>
+            <th>Долгое нажатие (<span class="only-tv">удержание OK</span><span class="only-touch">долгий тап</span>)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>👁 «Смотрю сейчас»</td>
+            <td>По умолчанию <strong>сразу запускает сохранённый торрент</strong> (для сериала — текущую/следующую серию; при новой серии онгоинга — ищет обновлённую раздачу). Можно переключить на меню действий.</td>
+            <td>Открывает меню действий: <em>Продолжить серию / Открыть торрент</em>, <em>Список серий (без автозапуска)</em>, <em>Просмотрено</em>, <em>Убрать</em>, <em>⚠ Неверные цвета (DV) — заменить</em>, <em>Открыть карточку</em>.</td>
+          </tr>
+          <tr>
+            <td>★ «Избранное»</td>
+            <td>Открывает <strong>карточку фильма</strong>.</td>
+            <td>Меню действий: <em>▶ Лучший торрент (Play)</em>, <em>Искать торренты</em>, <em>Карточка</em>, <em>В/из «Смотрю сейчас»</em>, <em>Просмотрено</em>, <em>Убрать из Избранного</em>.</td>
+          </tr>
+          <tr>
+            <td>🏠 Обычная полка на главной</td>
+            <td>Открывает <strong>карточку фильма</strong>.</td>
+            <td>Быстрое меню без перезагрузки и без сброса прокрутки: <em>Избранное</em>, <em>Смотрю сейчас</em>, <em>Просмотрено</em>, <em>Посоветовать</em>, <em>Скрыть (неинтересно)</em>.</td>
+          </tr>
+          <tr>
+            <td>⬇ Кнопка «Скачать» / торрент</td>
+            <td>Передаёт лучший торрент в клиент Android (или копирует magnet, если выбрано в настройках).</td>
+            <td><strong>Всегда копирует magnet-ссылку в буфер обмена</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid">
+      <article class="tile" data-tags="таймер выключить все таймеры disable_all_timers 5 сек 8 сек 12 сек 24 часа 5 минут автопереход долгий тап отмена превью стартовое окно">
+        <h3>⏱ Все 6 таймеров Торшера (и главный тумблер)</h3>
+        <p style="margin-bottom:8px;"><strong>Важно:</strong> по умолчанию в <em>Главная и интерфейс</em> включена опция <strong>«⏱ Выключить все таймеры»</strong> — ни один обратный отсчёт или автопереход не сработает без вашего клика. Если хотите вернуть автоматические отсчёты, выключите этот тумблер:</p>
+        <ul>
+          <li><strong>5 сек — автопереход по долгому тапу</strong> в «Смотрю сейчас» и «Избранном» (<em>любое нажатие или касание отменяет отсчёт</em>).</li>
+          <li><strong>5 / 8 / 12 сек — таймер стартового окна</strong> (по умолчанию 8 сек) — автооткрытие последнего режима.</li>
+          <li><strong>3 или 5 сек — превью кнопки Play</strong> (по умолчанию 0 сек — мгновенный старт) — показывает название раздачи перед плеером.</li>
+          <li><strong>12 сек — «Умный сторож» зависшего торрента</strong> — если видео не стартует, предлагает в 1 клик самую быструю альтернативу.</li>
+          <li><strong>24 часа — режим «В дороге»</strong> — автовозврат к домашнему качеству через сутки.</li>
+          <li><strong>5 минут — 6-значный код входа на ТВ</strong>.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="отменить undo скрытые просмотрено вернуть фильм прокрутка возврат сенсорный смотрю сейчас обновление">
+        <h3>↩️ «Отменить» (Undo), возврат скрытых и обновление полки</h3>
+        <ul>
+          <li><strong>Кнопка «Отменить» (Undo)</strong>: при скрытии фильма, отметке «Просмотрено» или удалении из списка появляется кнопка отмены в 1 клик.</li>
+          <li><strong>Полноэкранные списки левого меню</strong> («Скрытые», «Просмотрено», «Избранное», «Смотрю сейчас») позволяют просмотреть весь список и вернуть любой фильм обратно.</li>
+          <li><strong>Без прыжков наверх</strong>: возврат из карточки фильма и отметки по долгому тапу сохраняют позицию прокрутки. Полка «Смотрю сейчас» тихо обновляется при нажатии «Главная», возврате с карточки и скролле обратно наверх.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 4. КАРТОЧКА ФИЛЬМА -->
+  <section id="sec-card" class="section" data-section="card">
+    <h2 class="sec-head">🎬 Карточка фильма: все кнопки, значки и «Вся серия фильмов»</h2>
+    <div class="mockup">
+      <div class="mockup-caption">Полный ряд кнопок в карточке фильма</div>
+      <div class="btn-strip">
+        <span class="mock-btn primary">▶ Play</span>
+        <span class="mock-btn">☰ Торренты</span>
+        <span class="mock-btn">⬇ Скачать</span>
+        <span class="mock-btn gold">★ Избранное</span>
+        <span class="mock-btn">✈ Посоветовать</span>
+        <span class="mock-btn blue">👁 Смотрю</span>
+        <span class="mock-btn green">✓ Просмотрено</span>
+        <span class="mock-btn red">🗑 Скрыть</span>
+        <span class="mock-btn">📚 Вся серия</span>
+        <span class="mock-btn">••• Ещё</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="tile" data-tags="карточка кнопки play смотреть торренты скачать избранное посоветовать смотрю просмотрено скрыть вся серия фильмов франшиза коллекция еще реакции">
+        <h3>🔘 Подробно о каждой кнопке в карточке</h3>
+        <ul>
+          <li><strong>▶ Play (Смотреть)</strong> — автоматически подбирает лучшую раздачу под профиль качества вашего устройства и запускает плеер (мгновенно или после превью 3/5 сек, если включено).</li>
+          <li><strong>☰ Торренты</strong> — открывает ряд цветных карточек <em>«Быстрый выбор»</em> и полный список всех найденных раздач с фильтрами Lampa (качество, студия озвучки, размер, сиды, трекер).</li>
+          <li><strong>⬇ Скачать</strong> — подбирает раздачу с <em>Приоритетом качества</em> и отправляет в торрент-клиент на Android (короткий тап) или копирует <code class="k">magnet:</code>-ссылку в буфер (долгий тап).</li>
+          <li><strong>★ Избранное</strong> — добавляет/убирает фильм в личное Избранное (синхронизируется между устройствами, подсвечивается золотым в активном состоянии).</li>
+          <li><strong>✈ Посоветовать</strong> — отправляет рекомендацию другу по <code class="k">@логину</code> или сразу всей группе (например, «Семья»).</li>
+          <li><strong>👁 Смотрю</strong> — вручную закрепляет или убирает фильм с верхней полки «Смотрю сейчас» без запуска плеера (подсвечивается синим).</li>
+          <li><strong>✓ Просмотрено</strong> — отмечает фильм просмотренным и убирает его с главной; при включённой опции автоматически снимает из Избранного (подсвечивается зелёным).</li>
+          <li><strong>🗑 Скрыть</strong> — навсегда скрывает неинтересный фильм с главной (можно вернуть через Undo или левое меню «Скрытые»). В детском профиле эта кнопка скрыта.</li>
+          <li><strong>📚 Вся серия</strong> — появляется у фильмов, входящих во франшизу (например, все части «Гарри Поттера» или «Джона Уика»), и открывает всю серию по порядку выхода.</li>
+          <li><strong>••• Ещё</strong> — появляется, только если выключена <em>«Прокрутка кнопок в карточке фильма»</em> и часть кнопок не помещается в ширину экрана. Штатная кнопка Lampa «Реакции» скрывается автоматически.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="значки иконки постеры звезда синяя точка прогресс галочка новая серия плашка 4k dv лаконичная карточка прокрутка кнопок">
+        <h3>🏷 Значки на постерах и настройки вида карточки</h3>
+        <ul>
+          <li><span class="badge b-gold">★ Звезда</span> — в Избранном · <span class="badge b-green">✓ Галочка</span> — Просмотрено · <span class="badge b-pink">👤 Совет</span> — от друга.</li>
+          <li><span class="badge b-blue">● Точка + полоса</span> — смотрите сейчас (сезон/серия и прогресс) + <span class="badge b-purple">4K / DV / 1080p</span> — предподобранное качество + <span class="badge b-gold">✨ Новая серия</span> — свежая серия онгоинга.</li>
+          <li><strong>Лаконичная карточка фильма (ТВ/широкий экран)</strong> <em>(Главная и интерфейс, по умолчанию Вкл)</em> — скрывает дублирующий маленький постер слева, поднимает оценки, кнопки и описание выше.</li>
+          <li><strong>Прокрутка кнопок в карточке фильма</strong> <em>(Главная и интерфейс, по умолчанию Вкл)</em> — выводит все кнопки в 1 горизонтально прокручиваемый ряд без сворачивания в <strong>••• Ещё</strong>. На планшете в портрете ряд торрентов идёт во всю ширину под постером.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 5. ПОИСК И ВКЛАДКА ТОРРЕНТЫ -->
+  <section id="sec-search" class="section" data-section="search">
+    <h2 class="sec-head">🔍 Поиск и встроенная вкладка «Торренты»</h2>
+    <div class="grid">
+      <article class="tile" data-tags="поиск торренты вкладка прямой поиск парсер пресеты все торренты выбор парсера">
+        <h3>🧲 Вкладка «Торренты» прямо в поиске Lampa</h3>
+        <p>Введите название в общем поиске и переключитесь на вкладку <strong>«Торренты»</strong> — Торшер выполнит прямой запрос к парсеру без захода в карточку:</p>
+        <ol class="steps">
+          <li data-n="1"><strong>Пресеты быстрого выбора</strong> — цветные карточки (★ Лучший выбор, 🔥 Макс. сидов, 4K SDR, 4K HDR/DV, 1080p, 720p, Все сезоны).</li>
+          <li data-n="2"><strong>🔍 Все торренты</strong> — открывает полный список найденных раздач с фильтрами Lampa.</li>
+          <li data-n="3"><strong>⚡ Выбор парсера</strong> — смена парсера в 1 клик прямо из поиска, если текущий не ответил или нашёл мало раздач.</li>
+          <li data-n="4"><strong>Остальные раздачи</strong> — с размером, числом сидов и трекером.</li>
+        </ol>
+      </article>
+
+      <article class="tile" data-tags="клавиатура android tv webos lg msx tizen пульт d-pad поиск ввод текста">
+        <h3>⌨️ Экранная клавиатура Lampa на ТВ</h3>
+        <p>На <strong>Android TV</strong>, <strong>LG WebOS (MediaStation X)</strong> и <strong>Tizen</strong> Торшер автоматически включает штатную экранную клавиатуру Lampa (<code class="k">lampa</code>) во всех полях ввода и поиске — для удобного набора с пульта. На смартфонах и планшетах в <em>Главная и интерфейс → Тип штатной клавиатуры Lampa</em> можно переключиться на системную клавиатуру.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 6. ТОРРЕНТЫ, 7 ПРЕСЕТОВ И ЗАЩИТНЫЕ ДИАЛОГИ -->
+  <section id="sec-torrents" class="section" data-section="torrents">
+    <h2 class="sec-head">🧲 Торренты, 7 профилей качества и защитные диалоги</h2>
+    <p class="sec-lead">Настройки качества всегда локальны для устройства. Выберите готовый пресет под ваш экран — вручную битрейт крутить не нужно.</p>
+
+    <div class="qp-row" style="margin-bottom: 12px;">
+      <div class="qp-card" style="--c:#facc15;"><span class="qp-tag">★ ЛУЧШИЙ ВЫБОР</span><div class="qp-res">Оптимум</div><div class="qp-desc">Под профиль этого устройства.</div></div>
+      <div class="qp-card" style="--c:#22c55e;"><span class="qp-tag">🔥 МАКС. СИДОВ</span><div class="qp-res">Самый быстрый</div><div class="qp-desc">Больше всего раздающих.</div></div>
+      <div class="qp-card" style="--c:#c084fc;"><span class="qp-tag">4K SDR</span><div class="qp-res">4K без HDR</div><div class="qp-desc">Для обычных 4K-экранов.</div></div>
+      <div class="qp-card" style="--c:#fb7185;"><span class="qp-tag">4K HDR / DV</span><div class="qp-res">Кинотеатр</div><div class="qp-desc">HDR10 и Dolby Vision.</div></div>
+      <div class="qp-card" style="--c:#38bdf8;"><span class="qp-tag">1080p СРЕДНИЙ</span><div class="qp-res">Full HD</div><div class="qp-desc">Баланс качества и веса.</div></div>
+      <div class="qp-card" style="--c:#2dd4bf;"><span class="qp-tag">720p</span><div class="qp-res">Лёгкий HD</div><div class="qp-desc">Мобильная сеть / отель.</div></div>
+      <div class="qp-card" style="--c:#fb923c;"><span class="qp-tag">SD / 480p</span><div class="qp-res">Эконом</div><div class="qp-desc">~1.4 ГБ, слабый канал.</div></div>
+      <div class="qp-card" style="--c:#a3e635;"><span class="qp-tag">ВСЕ СЕЗОНЫ</span><div class="qp-res">Сериал целиком</div><div class="qp-desc">Полная раздача всех сезонов.</div></div>
+    </div>
+
+    <div class="tbl-wrap">
+      <table class="guide-tbl">
+        <thead>
+          <tr>
+            <th>Пресет устройства (7 готовых)</th>
+            <th>Параметры</th>
+            <th>Для какого экрана подходит</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Оптимальный 1080p <span class="badge b-gold">По умолчанию</span></td><td>1080p · макс. битрейт · рус. · без DV и экранок</td><td>Большинство ТВ, проекторов и планшетов.</td></tr>
+          <tr><td>Мобильный / Эконом</td><td>1080p · до 6 Мбит/с · рус. · без HDR/DV</td><td>Смартфон и планшет на обычном Wi-Fi.</td></tr>
+          <tr><td>Кинотеатр 4K (SDR + HDR, без DV)</td><td>2160p · макс. битрейт · строго без DV</td><td>4K ТВ и проекторы (в т.ч. Samsung) без Dolby Vision.</td></tr>
+          <tr><td>Кинотеатр 4K (Dolby Vision)</td><td>2160p · макс. битрейт · приоритет DV + HDR</td><td>Современные OLED / 4K ТВ с поддержкой Dolby Vision.</td></tr>
+          <tr><td>Быстрый старт 720p</td><td>720p · до 5 Мбит/с · без HDR/DV</td><td>Дача, отельный Wi-Fi, нестабильный интернет.</td></tr>
+          <tr><td>Супер-эконом SD / 480p</td><td>480p / WEB-DLRip · до 2.5 Мбит/с (~1.4 ГБ)</td><td>Мобильный интернет 3G/4G и экономия трафика.</td></tr>
+          <tr><td>Максимум раздающих (сидов)</td><td>Любое HD+ с макс. числом сидов · без экранок</td><td>Когда главное — мгновенный старт без пауз.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid">
+      <article class="tile" data-tags="приоритет раздачи приоритет качества сиды стратегия в дороге 24 часа кнопка шапки sd 480p">
+        <h3>⚖️ Стратегия подбора и режим «В дороге» (24 ч)</h3>
+        <ul>
+          <li><strong>Приоритет раздачи (по умолчанию)</strong> — если у лучшего качества меньше 10 сидов, Торшер при онлайн-просмотре подстрахуется более живой раздачей (не прыгая в 4K). Для кнопки <strong>⬇ Скачать</strong> всегда работает <strong>Приоритет качества</strong>.</li>
+          <li><strong>🚗 Режим «В дороге»</strong> — включается кнопкой <strong>🚗</strong> прямо в шапке (или из меню «Автоподбор лучшего торрента») на 24 часа без сброса домашнего пресета. По умолчанию включает <strong>SD / 480p</strong> (минимум ГБ + макс. сидов); пресет меняется в <em>Торренты и парсеры → Пресет режима «В дороге»</em> (SD / 720p / 1080p Эконом / Макс. сидов).</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="умный сторож watchdog зависший торрент мертвый 12 секунд несовпадение качества другое устройство 4k телефон torrserver недоступен офлайн резервные парсеры">
+        <h3>🛡 Умный сторож и защитные диалоги</h3>
+        <ul>
+          <li><strong>Умный сторож торрентов (Watchdog)</strong>: если выбранная раздача «мёртвая» или не стартует <strong>12 секунд</strong>, Торшер сам предложит в 1 клик переключиться на самую быструю живую альтернативу.</li>
+          <li><strong>Диалог несовпадения качества</strong>: если вы начали фильм в 4K на телевизоре, а потом открыли его на телефоне с профилем 720p/1080p — Торшер предупредит и предложит переподбор под телефон.</li>
+          <li><strong>Диалог офлайн-TorrServer</strong> и <strong>резервные парсеры</strong>: при недоступном TorrServer покажет окно проверки и повтора; при сбое парсера — автоматически переключит на живой резерв.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 7. ВСЕ НАСТРОЙКИ (ПРАВОЕ МЕНЮ) -->
+  <section id="sec-settings" class="section" data-section="settings">
+    <h2 class="sec-head">⚙️ Полный справочник настроек (правое меню Lampa)</h2>
+    <p class="sec-lead">На верхнем уровне правого меню вынесены 5 разделов Торшера + <strong>TorrServer</strong>, <strong>Расширения</strong> и <strong>Прочее</strong>. Бейджи показывают значения по умолчанию и локальность.</p>
+
+    <details class="acc" open data-sec-acc="ui">
+      <summary>🏠 1. Главная и интерфейс</summary>
+      <div class="acc-body">
+        <div class="set-row tile" data-tags="режим при запуске стартовый экран спрашивать при запуске настройки главная">
+          <div class="set-name">Режим при запуске <span class="badge b-gold">По умолчанию: Спрашивать</span></div>
+          <p class="set-desc">Повторяет структуру левого меню: «Спрашивать при запуске», «Моя комбинация» и её 6 пресетов, любой раздел или стандартная главная Lampa.</p>
+        </div>
+        <div class="set-row tile" data-tags="своя главная страница для этого устройства локально настройки">
+          <div class="set-name">Своя главная страница для этого устройства <span class="badge b-gray">Локально · Выкл</span></div>
+          <p class="set-desc">Включите, чтобы на ТВ и смартфоне открывались разные стартовые экраны независимо от синхронизации.</p>
+        </div>
+        <div class="set-row tile" data-tags="выключить все таймеры disable_all_timers таймер стартового окна 5 8 12 секунд автозапуск настройки">
+          <div class="set-name">⏱ Выключить все таймеры <span class="badge b-green">По умолчанию: Вкл</span> · Таймер стартового окна <span class="badge b-gold">8 сек</span></div>
+          <p class="set-desc">Главный тумблер отключает все обратные отсчёты и автопереходы (стартовое окно, «Кто смотрит?», долгий тап, советы друзей, Undo, превью Play). Выключите его, если хотите вернуть таймеры (стартовое окно: Выкл / 5 / 8 / 12 сек).</p>
+        </div>
+        <div class="set-row tile" data-tags="анимация торшера при запуске заставка абажур цепочка свечение иконки настройки">
+          <div class="set-name">Анимация Торшера при запуске <span class="badge b-gray">Локально · Заставка</span></div>
+          <p class="set-desc">«Заставка (абажур + цепочка)», «Только свечение иконки» или «Выкл».</p>
+        </div>
+        <div class="set-row tile" data-tags="клавиатура lampa android tv webos lg msx tizen пульт поиск поля настройки">
+          <div class="set-name">Тип штатной клавиатуры Lampa <span class="badge b-gray">Локально · На ТВ всегда Lampa</span></div>
+          <p class="set-desc">На Android TV, LG WebOS/MSX и Tizen всегда активна экранная клавиатура Lampa для пульта. На телефонах/планшетах можно выбрать системную клавиатуру ОС.</p>
+        </div>
+        <div class="set-row tile" data-tags="золотой стиль торшера акценты шапка 3 точки индикатор настройки">
+          <div class="set-name">Золотой стиль Торшера · Скрыть 3-точечный индикатор <span class="badge b-green">По умолчанию: Вкл</span></div>
+          <p class="set-desc">Золотистые акценты интерфейса и скрытие узкого 3-точечного индикатора в шапке.</p>
+        </div>
+        <div class="set-row tile" data-tags="режим слабого устройства лайт режим android tv тормозит настройки">
+          <div class="set-name">Режим слабого устройства (Android TV) <span class="badge b-gray">Локально · Выкл</span></div>
+          <p class="set-desc">Отключает заставку и фоновый опрос, облегчает ряды на слабых приставках.</p>
+        </div>
+        <div class="set-row tile" data-tags="конструктор моя комбинация пресеты выбор рядов порядок сброс настройки">
+          <div class="set-name">🧩 Конструктор: Моя комбинация</div>
+          <p class="set-desc">6 готовых пресетов, включение/выключение рядов, изменение порядка полок и сброс.</p>
+        </div>
+        <div class="set-row tile" data-tags="расположение лучших сначала мир потом наше сначала сериалы скрывать дубли исключать аниме лаконичная карточка фильма прокрутка кнопок настройки">
+          <div class="set-name">Порядок, фильтрация рядов и вид карточки</div>
+          <p class="set-desc"><strong>Расположение «Лучших»</strong> (после новинок / вверху / внизу / скрыть) · <strong>Сначала Мир, потом Наше</strong> (Выкл) · <strong>Сначала сериалы, потом фильмы</strong> (Выкл) · <strong>Скрывать дубли</strong> (Выкл) · <strong>Исключать аниме из «Мир»</strong> (Вкл) · <strong>Лаконичная карточка фильма на ТВ/широком экране</strong> (Вкл) · <strong>Прокрутка кнопок в карточке фильма</strong> (Вкл — 1 ряд без «••• Ещё»).</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" data-sec-acc="torrents">
+      <summary>🎬 2. Торренты, парсеры и скачивание</summary>
+      <div class="acc-body">
+        <div class="set-row tile" data-tags="встроенный плеер внешний android introdb пропуск заставки титры автопропуск кнопка настройки">
+          <div class="set-name">Встроенный плеер Lampa (для IntroDB) · ⏭ Пропуск заставок (IntroDB) <span class="badge b-gray">Плеер: локально · Режим: облако</span></div>
+          <p class="set-desc">По умолчанию на Android используется внешний плеер (<code class="k">android</code>) для видео и торрентов, на LG WebOS/MSX и Tizen — встроенный. Переключатель принудительно включает встроенный плеер Lampa на этом устройстве. Режим IntroDB: <strong>Кнопка «Пропустить»</strong> (по умолчанию, нажмите OK), <strong>Автоматический пропуск</strong> или <strong>Выкл</strong>.</p>
+        </div>
+        <div class="set-row tile" data-tags="быстрый выбор торрентов постеры пресеты детский профиль торренты публичные парсеры настройки">
+          <div class="set-name">Быстрый выбор (постеры) <span class="badge b-green">Вкл</span> · Торренты в детском профиле <span class="badge b-gray">Выкл</span> · Публичные парсеры</div>
+          <p class="set-desc">Ряд цветных пресетов в карточке/торрентах/поиске · тумблер <strong>«Выбор лучших торрентов в детском профиле»</strong> (если родитель хочет разрешить выбор раздач детям) · выбор, проверка и авто-резерв парсеров.</p>
+        </div>
+        <div class="set-row tile" data-tags="облачный torrserver профили torrserver на сервере url пароль шифрование 1 клик настройки">
+          <div class="set-name">☁️ Профили TorrServer (на сервере) <span class="badge b-gold">Облако · Шифрование</span></div>
+          <p class="set-desc">Позволяет один раз сохранить зашифрованные настройки TorrServer (основной и доп. URL, логин/пароль) на вашем сервере синхронизации и применять их в 1 клик на любом новом ТВ или смартфоне.</p>
+        </div>
+        <div class="set-row tile" data-tags="автоподбор лучшего торрента play профиль устройства стратегия превью разрешение битрейт русская дорожка dolby vision dv hdr экранки cam ts сиды в дороге пресет настройки">
+          <div class="set-name">Автоподбор лучшего торрента (Play) <span class="badge b-gray">Локально · 13 параметров</span> · Пресет «В дороге»</div>
+          <p class="set-desc">Режим «В дороге» (24 ч; пресет по умолчанию <strong>SD / 480p</strong>, меняется на 720p / 1080p Эконом / Макс. сидов) · Профиль устройства (7 пресетов) · Стратегия (<em>Приоритет раздачи</em>) · Превью Play (<em>0 / 3 / 5 сек</em>) · Разрешение · Макс. битрейт · Русская дорожка (<em>Обязательно</em>) · <strong>Dolby Vision</strong> (<em>Исключить / Любой / Предпочитать</em>) · HDR · Исключать CAM/TS (<em>Да</em>) · Мин. сидов.</p>
+        </div>
+        <div class="set-row tile" data-tags="скачивание торрента приложение android копировать magnet настройки">
+          <div class="set-name">Скачивание торрента <span class="badge b-gray">Локально · Приложение Android</span></div>
+          <p class="set-desc">Одиночный тап по ⬇: выбор приложения (LibreTorrent/Flud) или копирование magnet (долгий тап всегда копирует magnet).</p>
+        </div>
+        <div class="set-row tile" data-tags="автозапуск 1 файл автозапуск серии запуск из смотрю сейчас автопереход 5 сек предподбор качества плашки настройки">
+          <div class="set-name">Автозапуск, клики и предподбор качества <span class="badge b-green">По умолчанию: Вкл</span></div>
+          <p class="set-desc"><strong>Автозапуск 1 файла</strong> · <strong>Автозапуск серии из «Смотрю сейчас»</strong> · <strong>Запуск из «Смотрю сейчас»</strong> (<em>По умолчанию: Сразу торрент</em> или меню 5 сек) · <strong>Автопереход по долгому тапу 5 сек</strong> · <strong>Предподбор качества и плашки 4K/DV/1080p</strong>.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" data-sec-acc="lists">
+      <summary>📺 3. Списки и просмотры</summary>
+      <div class="acc-body">
+        <div class="set-row tile" data-tags="показывать ряд смотрю сейчас друзья рекомендуют избранное уведомления советы друзей настройки">
+          <div class="set-name">Полки на главной и советы друзей <span class="badge b-green">По умолчанию: Вкл</span></div>
+          <p class="set-desc">Показ рядов <strong>«Смотрю сейчас»</strong>, <strong>«Друзья рекомендуют»</strong>, <strong>«Избранное»</strong> + <strong>Уведомления о советах друзей</strong> (<em>По умолчанию: Окно 1–3 совета + бейдж</em> / Только бейдж / Выкл).</p>
+        </div>
+        <div class="set-row tile" data-tags="новые серии онгоингов новые сезоны просмотренных новые фильмы в серии сиквелы франшизы автоматически отмечать просмотренным 90% скрывать просмотренное скрывать смотрю убирать из избранного настройки">
+          <div class="set-name">Автоматизация просмотров, сериалы и сиквелы</div>
+          <p class="set-desc"><strong>Новые серии онгоингов</strong> (Вкл) · <strong>Новые сезоны просмотренных → в «Смотрю сейчас»</strong> (Вкл) · <strong>Новые фильмы в серии → в «Смотрю сейчас»</strong> (Вкл — автодобавление вышедших сиквелов просмотренных франшиз) · <strong>Автоматически отмечать просмотренным (≥90%)</strong> (Вкл — фильмы и финалы завершённых сериалов) · <strong>Скрывать просмотренное с главной</strong> (Вкл) · <strong>Скрывать «Смотрю сейчас» из подборок</strong> (Вкл) · <strong>Убирать из Избранного при «Просмотрено»</strong> (Выкл).</p>
+        </div>
+        <div class="set-row tile" data-tags="упрощать меню lampa прочее разделять восток и азия 4 пункта мастер первоначальной настройки проверить новые сезоны продолжения очистить список настройки">
+          <div class="set-name">Меню, мастер, проверка новинок и очистка списков</div>
+          <p class="set-desc"><strong>Упрощать меню Lampa</strong> (Вкл — лучше не выключать) · <strong>Разделять «Восток и Азия» на 4 пункта</strong> (Выкл) · <strong>🔄 Мастер первоначальной настройки</strong> · <strong>🔄 Проверить новые сезоны и продолжения фильмов</strong> (ручной запрос в TMDB) · Просмотр и очистка <em>Смотрю сейчас</em>, <em>Избранного</em> и <em>Просмотренного</em>.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" data-sec-acc="sync">
+      <summary>☁ 4. Профили и синхронизация</summary>
+      <div class="acc-body">
+        <div class="set-row tile" data-tags="сервер синхронизации подключить сервер по коду 30 знаков секретный код vault войти по ключу 6-значный код тв получить код связанные профили управление профилями мастер настройки">
+          <div class="set-name">Сервер, секретный код, вход и связанные профили</div>
+          <p class="set-desc"><strong>🔄 Мастер первоначальной настройки</strong> (виден здесь, пока нет активного облачного аккаунта) · <strong>Сервер синхронизации</strong> (URL) · <strong>🔑 Подключить сервер по коду</strong> (30-значный секретный код с маскировкой адреса сервера и QR) · <strong>🔑 Войти по ключу</strong> · <strong>📺 Войти по 6-значному коду (ТВ)</strong> · <strong>📲 Получить код для ТВ</strong> (5 мин) · <strong>🔗 Связанные профили</strong> (подтянуть/отвязать) · <strong>Управление профилями</strong>.</p>
+        </div>
+        <div class="set-row tile" data-tags="спрашивать профиль при запуске иконка аккаунта вместо профиля lampa синхронизировать сейчас настройки">
+          <div class="set-name">Запуск, шапка и ручной синк</div>
+          <p class="set-desc"><strong>Спрашивать профиль при запуске</strong> <span class="badge b-gray">Локально · Вкл</span> · <strong>Иконка Торшера вместо профиля Lampa</strong> <span class="badge b-gray">Локально · Вкл</span> · <strong>Синхронизировать сейчас</strong>.</p>
+        </div>
+      </div>
+    </details>
+
+    <details class="acc" data-sec-acc="maint">
+      <summary>🛠 5. Обслуживание (5 пунктов)</summary>
+      <div class="acc-body">
+        <div class="set-row tile" data-tags="применить и обновить главную очистить кэш подборок резервная копия экспорт импорт json диагностика лог ошибок профайлер фризов отправить отчет на сервер сбросить настройки">
+          <div class="set-name">Кэш, бэкап JSON, диагностика, профайлер и сброс</div>
+          <p class="set-desc"><strong>Применить и обновить главную</strong> · <strong>Очистить кэш подборок</strong> (свежий TMDB) · <strong>Резервная копия (Экспорт / Импорт JSON)</strong> · <strong>Диагностика и лог ошибок</strong> (включает встроенный <strong>Профайлер фризов</strong> с кнопкой <em>«📤 Отправить отчёт на сервер»</em>) · <strong>Сбросить настройки по умолчанию</strong>.</p>
+        </div>
+      </div>
+    </details>
+
+    <div class="callout warn">
+      <strong>Синхронизируются с сервером:</strong> «Смотрю сейчас», «Избранное», «Просмотрено», «Скрытые», таймкоды, друзья/советы, память озвучек, «Моя комбинация», цвет/аватар профиля, зашифрованные профили TorrServer и общие настройки.<br>
+      <strong>Остаются локальными на устройстве:</strong> профиль качества торрентов (4K/1080p/720p/DV/HDR), пресет «В дороге», чёрный список DV-раздач, переключатель «Встроенный плеер Lampa (для IntroDB)», режим скачивания, лайт-режим, заставка, клавиатура, «Своя главная», «Спрашивать профиль при запуске» и скрытие иконки аккаунта Lampa.
+    </div>
+  </section>
+
+  <!-- 8. ПРОФИЛИ, PIN, ДРУЗЬЯ И ГРУППЫ -->
+  <section id="sec-profiles" class="section" data-section="profiles">
+    <h2 class="sec-head">👥 Семейные профили, устройства, PIN-код и друзья</h2>
+    <div class="grid">
+      <article class="tile" data-tags="профили семья кто смотрит 6-значный код связанные сменить логин аватар витрина очки цвет имя мои устройства выход единственного профиля">
+        <h3>👨‍👩‍👧 Профили, аватары и «Мои устройства»</h3>
+        <ul>
+          <li>Каждому профилю можно задать <strong>имя, цвет акцента</strong> (синхронизируется) и <strong>аватар</strong> из встроенной витрины: <strong>22 детских</strong> и <strong>18 взрослых</strong> (с переключателем очков — итого 28 образов).</li>
+          <li>Вы можете самостоятельно <strong>сменить свой @логин</strong>, по которому вас находят друзья.</li>
+          <li>В <em>Меню профиля → ☁ Устройства, вход и сервер → 📱 Мои устройства</em> виден список всех подключённых устройств аккаунта — их можно <strong>переименовать или отвязать</strong>.</li>
+          <li>Если выйти из <strong>единственного профиля</strong> на устройстве, привязка чисто сбросится и откроется экран входа / мастер.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="детский профиль дети ребенок мультики пин пароль забыл pin сброс возраст 0-6 7-12 торренты в детском">
+        <h3>🧸 Детский профиль, PIN-код и «Забыли PIN?»</h3>
+        <ul>
+          <li>Возрастные уровни <strong>0–6 лет</strong> и <strong>7–12 лет</strong>: жёсткий фильтр контента, скрытые кнопка «Скрыть» и справка.</li>
+          <li>По умолчанию торренты в детском профиле скрыты, но при желании родитель может включить их тумблером <em>Торренты и парсеры → Выбор лучших торрентов в детском профиле</em>.</li>
+          <li>Выход во взрослый профиль защищается <strong>PIN-кодом</strong>. Если забыли PIN — нажмите <strong>«Забыли PIN?»</strong> на экране ввода для безопасного сброса.</li>
+        </ul>
+      </article>
+
+      <article class="tile" data-tags="друзья группа группы рекомендации посоветовать входящие отправленные фильтр отклонить удалить">
+        <h3>✈ Друзья, семейные группы и советы</h3>
+        <ul>
+          <li><strong>Добавить друга</strong> по <code class="k">@логину</code> или создать <strong>Группу</strong> (например, «Семья» или «Киноклуб»), чтобы отправлять советы сразу всем участникам в 1 клик.</li>
+          <li><strong>Входящий совет</strong> можно сразу открыть, добавить в Избранное, отметить просмотренным или отклонить (удаление синхронизируется).</li>
+          <li>В «Друзья рекомендуют» есть <strong>фильтр по конкретному другу</strong>, а в меню друзей — вкладка <strong>«Отправленные советы»</strong>.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 9. СЕРИАЛЫ -->
+  <section id="sec-series" class="section" data-section="series">
+    <h2 class="sec-head">🎙 Сериалы, озвучки, новые серии и продолжения фильмов</h2>
+    <div class="grid">
+      <article class="tile" data-tags="озвучка студия lostfilm hdrezka red head sound память сериал перевод">
+        <h3>🧠 Память любимой студии озвучки</h3>
+        <p>Выберите один раз раздачу с нужной студией (LostFilm, HDRezka, Red Head Sound, Кубик в кубе и др.) — Торшер запомнит её для этого сериала и в новых сериях будет отдавать приоритет именно ей.</p>
+      </article>
+
+      <article class="tile" data-tags="автозапуск серия следующая золотая подсветка новая серия онгоинг новый сезон автоподбор сезона продолжения фильмов сиквелы франшизы смотрю сейчас">
+        <h3>⏭ Автозапуск серии, золотая подсветка, новые сезоны и сиквелы</h3>
+        <ul>
+          <li>Из «Смотрю сейчас» сразу включается текущая или следующая серия, а в окне списка серий <strong>следующая серия подсвечивается золотым</strong>.</li>
+          <li>При выходе новой серии онгоинга появляется золотая плашка <strong>«Новая серия»</strong> — Торшер сам подберёт обновлённую раздачу (а после финала сезона — подберёт торрент следующего сезона).</li>
+          <li>При выходе <strong>нового сезона</strong> просмотренного сериала или <strong>нового фильма в просмотренной франшизе (сиквела)</strong> карточка сама вернётся в «Смотрю сейчас». Проверить вручную можно в <em>Списки и просмотры → 🔄 Проверить новые сезоны и продолжения фильмов</em>.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- 10. JUST PLAYER, СКАЧИВАНИЕ ТОРРЕНТОВ И TORRSERVER -->
+  <section id="sec-apps" class="section" data-section="apps">
+    <h2 class="sec-head">📱 Плеер Just (пропуск интро), скачивание торрентов и TorrServer</h2>
+    <div class="grid-wide">
+      <article class="tile" data-tags="just player jasp apk скачать github плеер внешний android tv hdr dv atmos">
+        <h3>🎬 Плеер Just (JASP v1.2 — под брендом Just)</h3>
+        <p>Доработанный Just Player с поддержкой HEVC, HDR10, Dolby Vision, Atmos/DTS:X, пульта Android TV и пропуском интро.</p>
+        <ol class="steps">
+          <li data-n="1">Откройте релиз v1.2 на GitHub и в блоке <strong>Assets</strong> скачайте <code class="k">Just-Player.apk</code>.</li>
+          <li data-n="2">Установите APK и в Lampa выберите <em>Настройки → Плеер → Тип плеера → Just Player</em>.</li>
+        </ol>
+        <a class="ext-link" href="https://github.com/Cxsmo-ai/Just-Another-Skip-Player/releases/tag/v1.2" target="_blank" rel="noopener">⬇ Скачать Just-Player.apk (GitHub v1.2) ↗</a>
+      </article>
+
+      <article class="tile" data-tags="интро пропуск заставки титры introdb api key ключ встроенный плеер just player webos android">
+        <h3>⏭ Пропуск заставок и титров (IntroDB)</h3>
+        <ol class="steps">
+          <li data-n="1">Откройте <code class="k">introdb.app</code> → <strong>Account → Generate API Key</strong> (ключ вида <code class="k">idb_...</code>).</li>
+          <li data-n="2"><strong>Для встроенного плеера Lampa (LG WebOS/MSX, Tizen, ПК или Android с опцией «Встроенный плеер Lampa»):</strong> вставьте ключ один раз в веб-админке сервера Торшера (раздел <em>Интеграции → IntroDB</em>). Во время заставки появится кнопка пропуска (нажмите <strong>OK</strong> на пульте) или сработает автопропуск.</li>
+          <li data-n="3"><strong>Для внешнего плеера Android (по умолчанию на Android TV и телефонах):</strong> вставьте ключ в <em>Just Player → Settings → Intro Skip → IntroDB API Key</em>. Торшер автоматически передаёт чистое название и серию (<code class="k">S01E02</code>).</li>
+        </ol>
+        <a class="ext-link" href="https://introdb.app/account" target="_blank" rel="noopener">🔑 Получить ключ на introdb.app ↗</a>
+      </article>
+
+      <article class="tile" data-tags="как скачать торрент скачивание кнопка скачать libretorrent flud android magnet буфер qbittorrent nas офлайн в дорогу">
+        <h3>📥 Как скачивать торренты (пошаговая инструкция)</h3>
+        <p style="margin-bottom:8px;">Для скачивания Торшер всегда включает <strong>Приоритет качества</strong> (максимальный битрейт в рамках профиля устройства).</p>
+        <ol class="steps">
+          <li data-n="1"><strong>Установите торрент-клиент</strong> на смартфон или планшет: рекомендуем <strong>LibreTorrent</strong> (бесплатный, без рекламы, открытый код) или <strong>Flud</strong>.</li>
+          <li data-n="2"><strong>Способ 1 — в 1 клик из карточки фильма:</strong> нажмите коротко на <strong>⬇ Скачать</strong> → в системном окне Android выберите LibreTorrent/Flud → загрузка стартует сразу.</li>
+          <li data-n="3"><strong>Способ 2 — скопировать magnet (для ПК, NAS или конкретной раздачи):</strong> сделайте <strong>долгий тап на ⬇ Скачать</strong> либо откройте <strong>☰ Торренты</strong> и удерживайте нужную раздачу — <code class="k">magnet:</code>-ссылка скопируется в буфер обмена (вставьте её в qBittorrent / Transmission / Download Station).</li>
+          <li data-n="4"><strong>Настройка и советы:</strong> действие одиночного тапа меняется в <em>Торренты и парсеры → Скачивание торрента</em>. Скачанные файлы открывайте офлайн через <strong>Just Player</strong> или <strong>VLC</strong>. На Android TV / Smart TV памяти обычно мало — там удобнее смотреть через TorrServer или копировать magnet на NAS.</li>
+        </ol>
+      </article>
+
+      <article class="tile" data-tags="torrserver торрсервер установка скачать matrix github 8090 облачный профиль">
+        <h3>🚀 Установка и облачные профили TorrServer</h3>
+        <ol class="steps">
+          <li data-n="1">Скачайте <strong>TorrServe MatriX</strong> APK со страницы релизов YouROK (или используйте домашний сервер на NAS).</li>
+          <li data-n="2">Запустите (порт <code class="k">8090</code>) и укажите в <em>Lampa → Настройки → TorrServer</em>: <code class="k">http://127.0.0.1:8090</code> или <code class="k">http://IP_сервера:8090</code>.</li>
+          <li data-n="3">Сохраните настроенный TorrServer в <em>Торренты и парсеры → ☁️ Профили TorrServer (на сервере)</em>, чтобы на других устройствах применять его в 1 клик.</li>
+        </ol>
+        <a class="ext-link" href="https://github.com/YouROK/TorrServer/releases" target="_blank" rel="noopener">⬇ Релизы TorrServer (GitHub) ↗</a>
+      </article>
+
+      <article class="tile" data-tags="torrserver торрсервер таймкоды таймкод позиция прогресс запоминать кэш озу синхронизация">
+        <h3>⏱ Настройка TorrServer и Lampa для таймкодов</h3>
+        <ol class="steps">
+          <li data-n="1">В <strong>Lampa → Настройки → Плеер</strong> включите <em>«Запоминать позицию»</em> и выберите внешний плеер <strong>Just Player</strong>.</li>
+          <li data-n="2">В <strong>TorrServer</strong> оставьте кэш в ОЗУ (64–128 МБ на ТВ, 256+ МБ на сервере) и <strong>не включайте автоочистку базы</strong>.</li>
+          <li data-n="3">При закрытии плеера Торшер сам сохранит минуту остановки в облачный профиль.</li>
+        </ol>
+      </article>
+    </div>
+  </section>
+
+  <!-- 11. ПРОБЛЕМЫ И СВЕТОФОР -->
+  <section id="sec-troubleshoot" class="section" data-section="troubleshoot" data-tags="не работает ошибка светофор статус системы парсер интернет пусто нет торрентов диагностика лог профайлер фризов">
+    <h2 class="sec-head">🚦 Если что-то пошло не так (светофор и разбор проблем)</h2>
+    <p class="sec-lead">Сначала проверьте <strong>Меню профиля → «☁ Устройства, вход и сервер» → «🚦 Статус системы (светофор)»</strong>:</p>
+
+    <div class="tl-row">
+      <div class="tl-pill" style="--c:#22c55e;">
+        <strong>🟢 Зелёный — всё отлично</strong>
+        Сервер синхронизации, парсер и TorrServer отвечают быстро.
+      </div>
+      <div class="tl-pill" style="--c:#facc15;">
+        <strong>🟡 Жёлтый — отвечает медленно</strong>
+        Выберите «🔥 МАКС. СИДОВ», раздачу поменьше или смените парсер.
+      </div>
+      <div class="tl-pill" style="--c:#ef4444;">
+        <strong>🔴 Красный — нет связи</strong>
+        Проверьте Wi-Fi и посмотрите <em>Обслуживание → Диагностика и лог ошибок</em>.
+      </div>
+    </div>
+
+    <div class="grid">
+      <article class="tile" data-tags="torrserver не отвечает офлайн диалог ошибка запуска облачный профиль">
+        <h3>🔌 TorrServer не отвечает при запуске</h3>
+        <p>Появится диалог офлайн-TorrServer: проверьте, запущено ли приложение TorrServe MatriX (или контейнер на NAS) и доступен ли домашний Wi-Fi, затем нажмите «Повторить». Если сменился IP-адрес, обновите его через <em>☁️ Профили TorrServer</em>.</p>
+      </article>
+      <article class="tile" data-tags="пустой поиск торрентов нет раздач парсер сменить резерв">
+        <h3>🔎 Поиск не находит торренты</h3>
+        <p>Прямо во вкладке поиска «Торренты» нажмите карточку <strong>«⚡ Выбор парсера»</strong> (или зайдите в <em>Торренты и парсеры → Публичные парсеры</em>) и переключитесь на другой живой парсер.</p>
+      </article>
+      <article class="tile" data-tags="начал 4k на тв на телефоне тормозит несовпадение качества">
+        <h3>📱 Начал 4K на ТВ — на телефоне тормозит</h3>
+        <p>Если появился диалог несовпадения качества, согласитесь на переподбор под телефон. Либо сделайте долгий тап в «Смотрю сейчас» → «Открыть карточку» и выберите 1080p/720p.</p>
+      </article>
+      <article class="tile" data-tags="профайлер фризов тормозит интерфейс лаги отправить отчет на сервер диагностика">
+        <h3>📊 Интерфейс подтормаживает (Профайлер фризов)</h3>
+        <p>Откройте <em>Обслуживание → Диагностика и лог ошибок</em> — встроенный <strong>Профайлер фризов</strong> покажет медленные кадры, а кнопка <strong>«📤 Отправить отчёт на сервер»</strong> передаст диагностику в админку сервера (<code class="k">/perf</code>). На слабых приставках включите <em>Режим слабого устройства</em>.</p>
+      </article>
+      <article class="tile" data-tags="резервная копия бэкап json перенос потерял списки">
+        <h3>💾 Резервная копия (JSON)</h3>
+        <p>В <em>Настройки → Обслуживание → Резервная копия</em> можно в любой момент экспортировать все списки и настройки в JSON и восстановить их обратно.</p>
+      </article>
+    </div>
+  </section>
+
+  <div id="emptySearch" class="empty-search">
+    <strong>Ничего не нашлось по этому запросу</strong>
+    Попробуйте более простое слово: <em>«старт»</em>, <em>«забыл pin»</em>, <em>«таймер»</em>, <em>«долгий тап»</em>, <em>«just»</em>, <em>«таймкод»</em> или <em>«светофор»</em>.
+  </div>
+</main>
+
+<button type="button" id="backTopBtn" class="back-top" aria-label="Наверх">↑ Наверх</button>
+
+<footer class="footer">
+  Торшер для Lampa · Полная справка пользователя (I.html)
+</footer>
+
+<script>
+(function () {
+  var SYNONYMS = {
+    'старт': ['старт', '2 минуты', 'первый запуск', 'мастер', 'подключение'],
+    'тормоз': ['тормозит', 'лагает', 'буферизация', 'зависает', 'медленно', 'сиды', 'лайт'],
+    'лаг': ['тормозит', 'лагает', 'буферизация', 'сиды'],
+    'буфер': ['тормозит', 'буферизация', 'зависает', 'мёртвый'],
+    'завис': ['тормозит', 'зависает', 'мёртвый', 'автозамена', '12 сек'],
+    'перевод': ['озвучка', 'перевод', 'студия', 'дубляж', 'субтитры', 'lostfilm', 'hdrezka'],
+    'озвуч': ['озвучка', 'перевод', 'студия', 'дубляж', 'lostfilm', 'hdrezka'],
+    'голос': ['озвучка', 'перевод', 'студия'],
+    'субтитр': ['субтитры', 'озвучка', 'перевод'],
+    'ребен': ['ребёнок', 'дети', 'детский', 'мультики', 'пин', '0-6', '7-12'],
+    'ребён': ['ребёнок', 'дети', 'детский', 'мультики', 'пин'],
+    'дет': ['дети', 'детский', 'ребёнок', 'мультики', 'пин'],
+    'мульт': ['мультики', 'мультфильмы', 'детский', 'ребёнок'],
+    'пин': ['пин', 'pin', 'пароль', 'забыли pin'],
+    'pin': ['pin', 'пин', 'забыли pin'],
+    'забыл': ['забыл', 'забыли', 'сброс', 'восстановление'],
+    'отмен': ['отменить', 'undo', 'случайно', 'вернуть'],
+    'undo': ['отменить', 'undo', 'случайно'],
+    'скрыл': ['скрыл', 'скрытые', 'отменить', 'вернуть'],
+    'дорог': ['дороге', 'дорогу', 'самолёт', 'мобильный', 'трафик', '720p', '24 часа'],
+    'скач': ['скачать', 'скачивание', 'magnet', 'магнет', 'libretorrent', 'flud'],
+    'магнет': ['magnet', 'магнет', 'скачать'],
+    'пульт': ['пульт', 'долгое нажатие', 'долгий тап', 'ok', 'клавиатура'],
+    'тап': ['долгий тап', 'короткое нажатие', 'долгое нажатие', 'таймер'],
+    'долг': ['долгий тап', 'долгое нажатие', 'таймер', '5 сек'],
+    'таймер': ['таймер', '5 сек', '8 сек', '12 сек', '24 часа', 'превью', 'автопереход'],
+    'меню': ['левое меню', 'правое меню', 'прочее', 'шапка', 'настройки'],
+    'настройк': ['настройки', 'правое меню', 'главная и интерфейс', 'обслуживание', 'локально'],
+    'поиск': ['поиск', 'вкладка', 'торренты', 'клавиатура', 'парсер'],
+    'профил': ['профиль', 'семья', 'кто смотрит', 'дети', 'код', 'связанные', 'логин'],
+    'друз': ['друзья', 'рекомендации', 'посоветовать', 'советы', 'группы', 'группа'],
+    'групп': ['группа', 'группы', 'друзья', 'семья'],
+    'синхрон': ['синхронизация', 'прогресс', 'продолжить', 'таймкод', 'локально'],
+    'сери': ['серия', 'сериалы', 'новая серия', 'онгоинг', 'автозапуск', 'сезон', 'вся серия'],
+    'светофор': ['светофор', 'статус', 'не работает', 'диагностика', 'ошибка'],
+    'ошибк': ['не работает', 'светофор', 'статус', 'диагностика', 'лог'],
+    'фиолет': ['фиолетовый', 'фиолетовые', 'неверные цвета'],
+    'dv': ['dolby vision', 'dv'],
+    'just': ['just', 'jasp'],
+    'jasp': ['just', 'jasp'],
+    'интро': ['интро', 'introdb', 'заставк'],
+    'introdb': ['introdb', 'интро'],
+    'torrserv': ['torrserver', 'торрсервер'],
+    'торрсерв': ['torrserver', 'торрсервер'],
+    'таймкод': ['таймкод', 'таймкоды', 'запоминать позицию'],
+    'flud': ['flud', 'libretorrent', 'скачать'],
+    'libretorrent': ['libretorrent', 'flud', 'скачать'],
+    'парсер': ['парсер', 'парсеры', 'публичные', 'резерв', 'поиск']
+  };
+
+  var body = document.body;
+  var topbar = document.getElementById('topbar');
+  var btnTv = document.getElementById('btnModeTv');
+  var btnTouch = document.getElementById('btnModeTouch');
+  var searchInput = document.getElementById('searchInput');
+  var searchClear = document.getElementById('searchClear');
+  var searchStatus = document.getElementById('searchStatus');
+  var searchStatusText = document.getElementById('searchStatusText');
+  var searchResetBtn = document.getElementById('searchResetBtn');
+  var emptySearch = document.getElementById('emptySearch');
+  var backTopBtn = document.getElementById('backTopBtn');
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.section'));
+  var navPills = Array.prototype.slice.call(document.querySelectorAll('.nav-pill'));
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var accordions = Array.prototype.slice.call(document.querySelectorAll('details.acc'));
+
+  function getQueryParam(name) {
+    try {
+      var p = new URLSearchParams(window.location.search);
+      return p.get(name) || '';
+    } catch (e) {
+      var m = window.location.search.match(new RegExp('[?&]' + name + '=([^&]+)'));
+      return m ? decodeURIComponent(m[1]) : '';
+    }
+  }
+
+  var isEmbed = getQueryParam('embed') === '1';
+  try { if (window.self !== window.top) isEmbed = true; } catch (eTop) { isEmbed = true; }
+  if (isEmbed) body.classList.add('is-embed');
+
+  if (isEmbed) {
+    document.addEventListener('click', function (ev) {
+      var a = ev.target && ev.target.closest ? ev.target.closest('a.ext-link[href]') : null;
+      if (!a) return;
+      var href = a.getAttribute('href') || '';
+      if (!/^https?:\/\//i.test(href)) return;
+      try {
+        window.parent.postMessage({ type: 'torsher_open_ext', url: href }, '*');
+        ev.preventDefault();
+      } catch (ePm) {}
+    });
+  }
+
+  function syncHeaderOffset() {
+    if (!topbar) return 160;
+    var h = Math.ceil(topbar.getBoundingClientRect().height || 160);
+    document.documentElement.style.setProperty('--header-h', h + 'px');
+    return h;
+  }
+
+  function setActiveNav(secKey) {
+    navPills.forEach(function (p) {
+      var isMatch = (p.getAttribute('data-sec') || '') === secKey;
+      p.classList.toggle('active', isMatch);
+      if (isMatch && typeof p.scrollIntoView === 'function') {
+        try { p.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (eIv) {}
+      }
+    });
+  }
+
+  function scrollToSection(secKey, smooth) {
+    var target = document.querySelector('section[data-section="' + secKey + '"]');
+    if (!target) return;
+    if (searchInput.value.trim()) {
+      searchInput.value = '';
+      runSearch('', false);
+    }
+    var h = syncHeaderOffset();
+    var rect = target.getBoundingClientRect();
+    var y = Math.max(0, Math.round(window.pageYOffset + rect.top - h - 10));
+    try {
+      window.scrollTo({ top: y, behavior: smooth ? 'smooth' : 'auto' });
+    } catch (eSc) {
+      window.scrollTo(0, y);
+    }
+    target.classList.remove('highlight-pulse');
+    void target.offsetWidth;
+    target.classList.add('highlight-pulse');
+    setActiveNav(secKey);
+  }
+
+  function setDeviceMode(mode) {
+    var m = mode === 'tv' ? 'tv' : 'touch';
+    body.classList.toggle('mode-tv', m === 'tv');
+    body.classList.toggle('mode-touch', m === 'touch');
+    btnTv.classList.toggle('active', m === 'tv');
+    btnTouch.classList.toggle('active', m === 'touch');
+    try { localStorage.setItem('torsher_guide_mode', m); } catch (e) {}
+    syncHeaderOffset();
+  }
+
+  btnTv.addEventListener('click', function () { setDeviceMode('tv'); });
+  btnTouch.addEventListener('click', function () { setDeviceMode('touch'); });
+
+  var urlDev = getQueryParam('device').toLowerCase();
+  if (urlDev === 'tv' || urlDev === 'touch') {
+    setDeviceMode(urlDev);
+  } else {
+    var savedMode = '';
+    try { savedMode = localStorage.getItem('torsher_guide_mode') || ''; } catch (e) {}
+    if (savedMode === 'tv' || savedMode === 'touch') {
+      setDeviceMode(savedMode);
+    } else {
+      var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+      setDeviceMode(isCoarse || window.innerWidth < 960 ? 'touch' : 'tv');
+    }
+  }
+
+  window.addEventListener('resize', syncHeaderOffset);
+  syncHeaderOffset();
+
+  var urlSec = getQueryParam('section').toLowerCase();
+  if (urlSec) {
+    setTimeout(function () { scrollToSection(urlSec, false); }, 60);
+    setTimeout(function () { scrollToSection(urlSec, false); }, 260);
+  }
+
+  function buildWordGroups(rawQuery) {
+    var q = String(rawQuery || '').toLowerCase().replace(/ё/g, 'е').trim();
+    if (!q) return [];
+    var stopWords = { 'и': 1, 'в': 1, 'на': 1, 'для': 1, 'как': 1, 'что': 1, 'по': 1, 'с': 1, 'о': 1, 'к': 1, 'за': 1 };
+    var words = q.split(/\s+/).filter(function (w) { return w && !stopWords[w]; });
+    if (!words.length) words = q.split(/\s+/).filter(Boolean);
+    return words.map(function (w) {
+      var group = [w];
+      Object.keys(SYNONYMS).forEach(function (k) {
+        var kn = k.replace(/ё/g, 'е');
+        if (w.indexOf(kn) !== -1 || kn.indexOf(w) !== -1) {
+          SYNONYMS[k].forEach(function (syn) {
+            var sn = syn.replace(/ё/g, 'е');
+            if (group.indexOf(sn) === -1) group.push(sn);
+          });
+        }
+      });
+      return group;
+    });
+  }
+
+  function matchesAllGroups(haystack, groups) {
+    for (var i = 0; i < groups.length; i++) {
+      var grp = groups[i];
+      var found = false;
+      for (var j = 0; j < grp.length; j++) {
+        if (haystack.indexOf(grp[j]) !== -1) { found = true; break; }
+      }
+      if (!found) return false;
+    }
+    return true;
+  }
+
+  // Safe text-node highlight (<mark class="hl">)
+  function clearHighlights() {
+    var marks = document.querySelectorAll('mark.hl');
+    for (var i = 0; i < marks.length; i++) {
+      var mk = marks[i];
+      var parent = mk.parentNode;
+      if (parent) {
+        parent.replaceChild(document.createTextNode(mk.textContent || ''), mk);
+        parent.normalize();
+      }
+    }
+  }
+
+  function highlightMatchesIn(rootEl, rawQuery) {
+    var words = String(rawQuery || '').toLowerCase().trim().split(/\s+/).filter(function (w) { return w.length >= 2; });
+    if (!words.length || !window.TreeWalker) return;
+    var escWords = words.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[её]/g, '[её]'); });
+    var re = new RegExp('(' + escWords.join('|') + ')', 'gi');
+    var walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (!n.nodeValue || !n.parentNode) continue;
+      var tag = n.parentNode.nodeName;
+      if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'MARK') continue;
+      if (re.test(n.nodeValue)) { re.lastIndex = 0; nodes.push(n); }
+    }
+    nodes.forEach(function (tn) {
+      var parts = tn.nodeValue.split(re);
+      if (parts.length <= 1) return;
+      var frag = document.createDocumentFragment();
+      for (var i = 0; i < parts.length; i++) {
+        if (!parts[i]) continue;
+        if (i % 2 === 1) {
+          var mk = document.createElement('mark');
+          mk.className = 'hl';
+          mk.textContent = parts[i];
+          frag.appendChild(mk);
+        } else {
+          frag.appendChild(document.createTextNode(parts[i]));
+        }
+      }
+      tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+
+  function runSearch(raw, shouldScrollTop) {
+    clearHighlights();
+    var q = String(raw || '').trim();
+    searchClear.classList.toggle('visible', q.length > 0);
+    chips.forEach(function (c) {
+      c.classList.toggle('active', q.length > 0 && (c.getAttribute('data-q') || '').toLowerCase() === q.toLowerCase());
+    });
+    var groups = buildWordGroups(q);
+    if (!groups.length) {
+      sections.forEach(function (sec) {
+        sec.classList.remove('hidden-by-search');
+        sec.querySelectorAll('.tile').forEach(function (t) { t.classList.remove('hidden-by-search'); });
+      });
+      accordions.forEach(function (acc, idx) {
+        acc.classList.remove('hidden-by-search');
+        acc.open = (idx === 0);
+      });
+      searchStatus.classList.remove('visible');
+      emptySearch.classList.remove('visible');
+      syncHeaderOffset();
+      return;
+    }
+
+    var matchedSections = 0;
+    sections.forEach(function (sec) {
+      var secText = (sec.textContent + ' ' + (sec.getAttribute('data-tags') || '')).toLowerCase().replace(/ё/g, 'е');
+      var tiles = Array.prototype.slice.call(sec.querySelectorAll('.tile'));
+      var anyTileMatch = false;
+      tiles.forEach(function (t) {
+        var tText = (t.textContent + ' ' + (t.getAttribute('data-tags') || '')).toLowerCase().replace(/ё/g, 'е');
+        var ok = matchesAllGroups(tText, groups);
+        t.classList.toggle('hidden-by-search', !ok);
+        if (ok) anyTileMatch = true;
+      });
+      var secAccs = Array.prototype.slice.call(sec.querySelectorAll('details.acc'));
+      secAccs.forEach(function (acc) {
+        var visibleTiles = acc.querySelectorAll('.tile:not(.hidden-by-search)').length;
+        acc.classList.toggle('hidden-by-search', visibleTiles === 0);
+        if (visibleTiles > 0) acc.open = true;
+      });
+
+      var secDirect = matchesAllGroups(secText, groups);
+      if (anyTileMatch) {
+        sec.classList.remove('hidden-by-search');
+        highlightMatchesIn(sec, q);
+        matchedSections++;
+      } else if (secDirect) {
+        tiles.forEach(function (t) { t.classList.remove('hidden-by-search'); });
+        secAccs.forEach(function (acc) { acc.classList.remove('hidden-by-search'); acc.open = true; });
+        sec.classList.remove('hidden-by-search');
+        highlightMatchesIn(sec, q);
+        matchedSections++;
+      } else {
+        sec.classList.add('hidden-by-search');
+      }
+    });
+
+    searchStatus.classList.add('visible');
+    searchStatusText.textContent = matchedSections
+      ? ('Найдено разделов: ' + matchedSections + ' по запросу «' + q + '»')
+      : ('По запросу «' + q + '» ничего не найдено');
+    emptySearch.classList.toggle('visible', matchedSections === 0);
+    syncHeaderOffset();
+
+    if (shouldScrollTop !== false) {
+      try { window.scrollTo({ top: 0, behavior: 'auto' }); } catch (eTopSc) { window.scrollTo(0, 0); }
+    }
+  }
+
+  searchInput.addEventListener('input', function () { runSearch(searchInput.value, true); });
+  searchClear.addEventListener('click', function () {
+    searchInput.value = '';
+    runSearch('', true);
+    searchInput.focus();
+  });
+  searchResetBtn.addEventListener('click', function () {
+    searchInput.value = '';
+    runSearch('', true);
+  });
+  chips.forEach(function (c) {
+    c.addEventListener('click', function () {
+      var val = c.getAttribute('data-q') || '';
+      if (searchInput.value.trim().toLowerCase() === val.toLowerCase()) {
+        searchInput.value = '';
+        runSearch('', true);
+      } else {
+        searchInput.value = val;
+        runSearch(val, true);
+      }
+    });
+  });
+
+  navPills.forEach(function (pill) {
+    pill.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      scrollToSection(pill.getAttribute('data-sec') || '', true);
+    });
+  });
+
+  document.addEventListener('click', function (ev) {
+    var jl = ev.target && ev.target.closest ? ev.target.closest('.jump-link[data-jump]') : null;
+    if (!jl) return;
+    ev.preventDefault();
+    scrollToSection(jl.getAttribute('data-jump') || '', true);
+  });
+
+  backTopBtn.addEventListener('click', function () {
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, 0); }
+  });
+
+  var scrollTick = false;
+  window.addEventListener('scroll', function () {
+    if (scrollTick) return;
+    scrollTick = true;
+    requestAnimationFrame(function () {
+      scrollTick = false;
+      backTopBtn.classList.toggle('visible', (window.pageYOffset || 0) > 360);
+      if (searchInput.value.trim()) return;
+      var h = syncHeaderOffset() + 26;
+      var curKey = 'start';
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].classList.contains('hidden-by-search')) continue;
+        var top = sections[i].getBoundingClientRect().top;
+        if (top <= h) curKey = sections[i].getAttribute('data-section') || curKey;
+      }
+      setActiveNav(curKey);
+    });
+  }, { passive: true });
+})();
+
+window.addEventListener('message', function(ev){
+  try {
+    var d = ev && ev.data;
+    if (d && d.type === 'torsher_scroll' && typeof d.delta === 'number') {
+      window.scrollBy({ top: d.delta, behavior: 'smooth' });
+    }
+  } catch(e) {}
+});
+</script>
+</body>
+</html>
