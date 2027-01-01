@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.177';
+  var PLUGIN_VER = 'v0.99.178';
   var PLUGIN_VER_STR = '0.99.177';
-  var PLUGIN_VER_NUM = 10063;
+  var PLUGIN_VER_NUM = 10064;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -1767,9 +1767,11 @@
     var epCount = epInfo.epCount;
     var epGot = epInfo.epTo;
     var epTotal = epInfo.epTotal;
-    var isComplete = epInfo.isComplete;
+    var hasExplicitComplete = !!epInfo.isComplete;
     var isPartialTail = epInfo.isPartialTail;
     var isSingleEp = epInfo.isSingleEp;
+    // Если указан сезон без обрезанного диапазона и не одиночная серия (напр. «Сезон 1» на torrentby) — это полный сезон (как в UI-карточке)
+    var isComplete = hasExplicitComplete || !!(isTv && !epInfo.hasEpInfo && !isPartialTail && !isSingleEp && seasons.length > 0);
 
     var seeders = Math.max(0, Number(item && (item.Seeders || item.seeders)) || 0);
     var sizeBytes = Math.max(0, Number(item && (item.Size || item.size)) || 0);
@@ -1860,6 +1862,7 @@
       epGot: epGot,
       epTotal: epTotal,
       isComplete: isComplete,
+      hasExplicitComplete: hasExplicitComplete,
       isPartialTail: isPartialTail,
       isSingleEp: isSingleEp,
       seeders: seeders,
@@ -1868,6 +1871,64 @@
       estMbps: estMbps,
       estMbpsApprox: estMbpsApprox
     };
+  }
+
+  function computeTorrentPoolStats(metas, cfg, targetSeason, isTv, strict, minEpisode, isBadDvHashFn) {
+    var byRes = {};
+    if (!Array.isArray(metas) || !metas.length) return byRes;
+    var _effMaxBr = resolveEffectiveMaxBitrate(cfg);
+    var _isOptimalBr = !!(cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal'));
+    var wantRes = (cfg && cfg.resolution && cfg.resolution !== 'any') ? (Number(cfg.resolution) || 1080) : 0;
+
+    for (var i = 0; i < metas.length; i++) {
+      var m = metas[i];
+      if (!m || !m.item || m.sizeBytes <= 0) continue;
+      if (!m.item.MagnetUri && !m.item.Link && !m.item.Hash) continue;
+      if (cfg && cfg.excludeCam && m.isCam) continue;
+      if (m.infoHash && typeof isBadDvHashFn === 'function' && isBadDvHashFn(m.infoHash)) continue;
+      if (isTv && targetSeason > 0 && m.seasons.length > 0 && m.seasons.indexOf(targetSeason) === -1) continue;
+      if (isTv && minEpisode > 0) {
+        var okEps = ((m.epTo || m.epGot) >= minEpisode) || (m.isComplete && (m.epTotal === 0 || m.epTotal >= minEpisode));
+        if (!okEps) continue;
+      }
+      if (strict) {
+        if (isTv && cfg && cfg._hasCompleteOrStartPack && minEpisode <= 1 && (m.isPartialTail || (m.isSingleEp && m.epTotal > 1))) continue;
+        if (cfg && cfg.minSeeders > 0 && m.seeders < cfg.minSeeders) continue;
+        if (wantRes > 0 && m.res !== wantRes) continue;
+        if (cfg && cfg.rusAudio === 'required' && !m.hasRusAudio) continue;
+        if (cfg && cfg.dvMode === 'exclude' && m.isDV) continue;
+        if (cfg && cfg.hdrMode === 'exclude' && m.isHDR) continue;
+        if (_isOptimalBr && m.isRemux) continue;
+        var tol = m.estMbpsApprox ? 1.50 : 1.20;
+        if (_effMaxBr > 0 && m.estMbps > _effMaxBr * tol) continue;
+      } else {
+        if (cfg && cfg.dvMode === 'exclude' && m.isDV) continue;
+        if (m.seeders <= 0) continue;
+      }
+
+      var rk = String(m.res || 0);
+      if (!byRes[rk]) byRes[rk] = { sizes: [], nonRemuxSizes: [], maxSeeders: 0, count: 0, refSize: 0 };
+      var b = byRes[rk];
+      b.count++;
+      b.sizes.push(m.sizeBytes);
+      if (!m.isRemux) b.nonRemuxSizes.push(m.sizeBytes);
+      if (m.seeders > b.maxSeeders) b.maxSeeders = m.seeders;
+    }
+
+    var keys = Object.keys(byRes);
+    for (var k = 0; k < keys.length; k++) {
+      var bucket = byRes[keys[k]];
+      var src = bucket.nonRemuxSizes.length ? bucket.nonRemuxSizes : bucket.sizes;
+      src.sort(function (a, b) { return a - b; });
+      if (src.length) {
+        // 75-й перцентиль: устойчив к мелким пережаткам и к единичным выбросам
+        var p75Idx = Math.min(src.length - 1, Math.round((src.length - 1) * 0.75));
+        bucket.refSize = src[p75Idx];
+      }
+      delete bucket.sizes;
+      delete bucket.nonRemuxSizes;
+    }
+    return byRes;
   }
 
   function scoreTorrentCandidate(meta, cfg, targetSeason, isTv, strict, minEpisode) {
@@ -1941,32 +2002,56 @@
     var effPriority = (cfg && cfg._effectivePriority) || (cfg && cfg.priorityMode) || 'seeders';
     var qMult = effPriority === 'quality' ? 1.4 : 1.0;
 
-    // Битрейт / качество потока
+    // Битрейт / относительное качество внутри пула одного разрешения (для всех разрешений: 4K, 1080p, 720p, 480p)
     var _effMaxBr = (typeof resolveEffectiveMaxBitrate === 'function') ? resolveEffectiveMaxBitrate(cfg) : ((cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal')) ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12) : Math.max(0, Number(cfg && cfg.maxBitrate) || 0));
     var effMaxBitrate = _effMaxBr;
-    if (effMaxBitrate > 0 && meta.estMbps > 0) {
-      if (meta.estMbps <= effMaxBitrate) {
-        if (effPriority === 'quality') {
-          score += 48 * qMult * (meta.estMbps / effMaxBitrate);
+    var _poolBucket = (cfg && cfg._poolStats) ? cfg._poolStats[String(meta.res || 0)] : null;
+    var _usedRelPool = false;
+    var _relSizeRatio = 1;
+    if (effPriority !== 'quality' && _poolBucket && _poolBucket.count >= 2 && _poolBucket.refSize > 0 && meta.sizeBytes > 0) {
+      _usedRelPool = true;
+      _relSizeRatio = meta.sizeBytes / _poolBucket.refSize;
+      if (_relSizeRatio >= 0.70 && _relSizeRatio <= 1.15) {
+        // Плато визуального паритета (70-115% от эталона пула): раздачи равны по качеству, дальше решают сиды
+        score += 34;
+      } else if (_relSizeRatio < 0.70) {
+        if (_relSizeRatio >= 0.45) {
+          score += 34 * ((_relSizeRatio - 0.45) / 0.25);
         } else {
-          // В онлайн-режиме внутри оптимального окна качественная раздача (~70-100% от потолка)
-          // получает плавный максимум, чтобы сиды и озвучка решали важнее лишних 1-2 Мбит/с
-          score += 34 * Math.min(1, meta.estMbps / (effMaxBitrate * 0.85));
+          // Сильно пережатый рип (<45% эталона): защитный штраф, чтобы сиды не выводили пережатку на 1-е место
+          score -= Math.min(45, (0.45 - _relSizeRatio) * 100);
         }
-      } else if (meta.estMbps <= effMaxBitrate * 1.20) {
-        // В пределах допуска +20% — сохраняем высокий балл, без обвала
-        var baseTop = effPriority === 'quality' ? (42 * qMult) : 30;
-        score += baseTop - (meta.estMbps - effMaxBitrate) * 2;
+      } else if (_relSizeRatio <= 1.30) {
+        score += 34 - (_relSizeRatio - 1.15) * 30;
       } else {
-        score -= Math.min(70, (meta.estMbps - effMaxBitrate * 1.20) * 5);
+        score += 29.5 - Math.min(50, (_relSizeRatio - 1.30) * 60);
       }
-    } else if (meta.estMbps > 0) {
-      // Явно выбран Максимальный битрейт (без лимита / REMUX)
-      score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
-    } else if (meta.sizeBytes > 0) {
-      // Если estMbps не удалось оценить, учитываем размер файла напрямую
-      var szGb = meta.sizeBytes / (1024 * 1024 * 1024);
-      score += Math.min(40 * qMult, Math.log(1 + szGb) * 12 * qMult);
+      // Относительный бонус за лидерство по сидам в этом разрешении (только для непережатых раздач >= 65% эталона)
+      if (_poolBucket.maxSeeders >= 10 && meta.seeders > 0 && _relSizeRatio >= 0.65) {
+        score += Math.round((meta.seeders / _poolBucket.maxSeeders) * 25);
+      }
+    }
+    if (!_usedRelPool) {
+      if (effMaxBitrate > 0 && meta.estMbps > 0) {
+        if (meta.estMbps <= effMaxBitrate) {
+          if (effPriority === 'quality') {
+            score += 48 * qMult * (meta.estMbps / effMaxBitrate);
+          } else {
+            score += 34 * Math.min(1, meta.estMbps / (effMaxBitrate * 0.85));
+          }
+        } else if (meta.estMbps <= effMaxBitrate * 1.20) {
+          var baseTop = effPriority === 'quality' ? (42 * qMult) : 30;
+          score += baseTop - (meta.estMbps - effMaxBitrate) * 2;
+        } else {
+          score -= Math.min(70, (meta.estMbps - effMaxBitrate * 1.20) * 5);
+        }
+      } else if (meta.estMbps > 0) {
+        // Явно выбран Максимальный битрейт (без лимита / REMUX)
+        score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
+      } else if (meta.sizeBytes > 0) {
+        var szGb = meta.sizeBytes / (1024 * 1024 * 1024);
+        score += Math.min(40 * qMult, Math.log(1 + szGb) * 12 * qMult);
+      }
     }
 
     // Сиды: в режиме «Приоритет раздачи» (онлайн) усилены, в «Приоритете качества» (и скачивании) сжаты
@@ -2016,6 +2101,7 @@
         score += 18;
       }
       if (meta.isComplete) score += 60;
+      if (meta.hasExplicitComplete) score += 5;
       if (meta.isPartialTail) score -= 110; // обрезанное начало сезона (напр. 7-8 из 8) резко хуже полного сезона
       else if (meta.isSingleEp && (meta.epTotal > 1 || meta.epCount === 1)) score -= 120; // одиночная серия хуже пака
       else if (!meta.isComplete && meta.epCount > 1) {
@@ -2619,6 +2705,7 @@
       metas.push(meta);
     }
     cfg._hasCompleteOrStartPack = hasCompleteOrStartPack;
+    cfg._poolStats = computeTorrentPoolStats(metas, cfg, targetSeason, isTv, true, minEpisode, isBadDvFn);
 
     var scored = [];
     for (var j = 0; j < metas.length; j++) {
@@ -3209,6 +3296,7 @@
       parseTorrentEpisodeInfo: parseTorrentEpisodeInfo,
       detectTvFromTorrentResults: detectTvFromTorrentResults,
       parseTorrentMeta: parseTorrentMeta,
+      computeTorrentPoolStats: computeTorrentPoolStats,
       scoreTorrentCandidate: scoreTorrentCandidate
     }
   };
@@ -3232,7 +3320,7 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.177';
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.178';
   var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10063;
 
   function isAndroidTvDevice() {
@@ -23488,6 +23576,9 @@
 
     function runPass(strict, cfgOverride) {
       var activeCfg = Object.assign({}, cfgOverride || cfg, { _effectivePriority: effectivePriority, _isDownload: isDownload, _hasCompleteOrStartPack: hasCompleteOrStartPack });
+      if (typeof _TCI !== 'undefined' && _TCI && typeof _TCI.computeTorrentPoolStats === 'function') {
+        activeCfg._poolStats = _TCI.computeTorrentPoolStats(metas, activeCfg, targetSeason, isTv, strict, minEpisode, (typeof isBadDvHash === 'function') ? isBadDvHash : null);
+      }
       var best = null;
       var bestScore = -Infinity;
       for (var j = 0; j < metas.length; j++) {
