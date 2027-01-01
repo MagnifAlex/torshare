@@ -1,12 +1,12 @@
-// === TORSHER_CORE_BEGIN ===
+// === TORSHARE_CORE_BEGIN ===
 (function (root) {
   'use strict';
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.173';
-  var PLUGIN_VER_STR = '0.99.171';
-  var PLUGIN_VER_NUM = 10059;
+  var PLUGIN_VER = 'v0.99.174';
+  var PLUGIN_VER_STR = '0.99.174';
+  var PLUGIN_VER_NUM = 10060;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -2634,14 +2634,26 @@
       return v || '';
     }
 
-    function pushPick(t, badge, label) {
+    function inferPickTone(idxInPicks, badgeStr, labelStr) {
+      if (idxInPicks === 0) return 'gold';
+      var b = String(badgeStr || '');
+      var l = String(labelStr || '');
+      if (l.indexOf('сид') !== -1 || b.indexOf('сид') !== -1) return 'green';
+      if (b.indexOf('4K') !== -1 || b.indexOf('2160') !== -1) return 'purple';
+      if (b.indexOf('720') !== -1 || b.indexOf('480') !== -1 || b.indexOf('SD') !== -1) return 'teal';
+      return 'cyan';
+    }
+
+    function pushPick(t, badge, label, explicitTone) {
       if (!t || usedIdx[t.idx]) return false;
       usedIdx[t.idx] = true;
+      var finalBadge = badge || t.quality_tag || 'AUTO';
       picks.push({
         torrent_idx: t.idx,
-        badge: badge || t.quality_tag || 'AUTO',
+        badge: finalBadge,
         label: label,
-        sublabel: fmtSub(t)
+        sublabel: fmtSub(t),
+        tone: explicitTone || inferPickTone(picks.length, finalBadge, label)
       });
       return true;
     }
@@ -2879,7 +2891,185 @@
     };
   }
 
-  var TorsherCore = {
+
+  // --- Single Source of Truth: UI Layout, Quality Presets, Parsers, Audio Rules, App Meta ---
+  var TORSHARE_BRAND_NAME = 'TorShare';
+  var TORSHARE_SYNC_NAME = 'TorShare Sync';
+  var TORSHARE_PLUGIN_URL = 'https://magnifalex.github.io/torshare/t.js';
+  var TORSHARE_HELP_URL = 'https://magnifalex.github.io/torshare/docs/help.html';
+  var TORSHARE_REPO_URL = 'https://github.com/magnifalex/torshare';
+
+  var HEADER_ACTION_ORDER = [
+    '.open--search',
+    '.ru-head-best12m',
+    '.ru-head-friends',
+    '.ru-head-cfg',
+    '.open--settings',
+    '.ru-head-help',
+    '.ru-head-travel',
+    '.ru-head-account',
+    '.ru-head-exit'
+  ];
+
+  var HEADER_ACTION_DEFS = [
+    { id: 'search',   css_class: 'open--search',     title: 'Поиск',               kids_visible: true,  only_on_home: false, conditional: false },
+    { id: 'best12m',  css_class: 'ru-head-best12m',  title: 'Лучшее за 12 мес.',   kids_visible: false, only_on_home: false, conditional: false },
+    { id: 'friends',  css_class: 'ru-head-friends',  title: 'Друзья рекомендуют',  kids_visible: true,  only_on_home: false, conditional: true  },
+    { id: 'home_cfg', css_class: 'ru-head-cfg',      title: 'Настройка витрины',   kids_visible: false, only_on_home: true,  conditional: false },
+    { id: 'settings', css_class: 'open--settings',   title: 'Настройки',           kids_visible: true,  only_on_home: false, conditional: false },
+    { id: 'help',     css_class: 'ru-head-help',     title: 'Справка TorShare',    kids_visible: false, only_on_home: false, conditional: false },
+    { id: 'quality',  css_class: 'ru-head-travel',   title: 'Качество устройства', kids_visible: true,  only_on_home: false, conditional: false, home_tone: 'yellow', travel_tone: 'red' },
+    { id: 'account',  css_class: 'ru-head-account',  title: 'Профиль',             kids_visible: true,  only_on_home: false, conditional: false, has_traffic_light: true },
+    { id: 'exit',     css_class: 'ru-head-exit',     title: 'Выход',               kids_visible: true,  only_on_home: false, conditional: false }
+  ];
+
+  var PUBLIC_PARSERS = [
+    { id: 'lampa_app',      name: 'Lampa.app',      url: 'lampa.app',             key: '',        protocol: 'https' },
+    { id: 'jacred_xyz',     name: 'JacRed.xyz',     url: 'jacred.xyz',            key: '',        protocol: 'https' },
+    { id: 'jacred_ru',      name: 'Jac-Red.ru',     url: 'jac-red.ru',            key: '',        protocol: 'https' },
+    { id: 'jacred_pro',     name: 'JacRed.pro',     url: 'jacred.pro',            key: '',        protocol: 'https' },
+    { id: 'jacred_viewbox', name: 'JacRed Viewbox', url: 'jacred.viewbox.dev',    key: 'viewbox', protocol: 'https' },
+    { id: 'jr_maxvol',      name: 'JR Maxvol',      url: 'jr.maxvol.pro',         key: '',        protocol: 'https' },
+    { id: 'altjacred',      name: 'AltJacRed',      url: 'altjacred.duckdns.org', key: '',        protocol: 'https' }
+  ];
+
+  function getAppMetaHeadless() {
+    return {
+      brand_name: TORSHARE_BRAND_NAME,
+      sync_name: TORSHARE_SYNC_NAME,
+      plugin_id: PLUGIN_ID,
+      sync_plugin: 'torshare',
+      plugin_version: PLUGIN_VER_STR,
+      plugin_ver: PLUGIN_VER,
+      plugin_ver_num: PLUGIN_VER_NUM,
+      api_version: CORE_API_VERSION,
+      plugin_url: TORSHARE_PLUGIN_URL,
+      help_url: TORSHARE_HELP_URL,
+      repo_url: TORSHARE_REPO_URL
+    };
+  }
+
+  function getUiLayoutHeadless(opts) {
+    opts = opts || {};
+    var kidsMode = !!opts.kids_mode;
+    var splitEastAsia = !!opts.split_east_asia;
+    var kidsAllowedIds = ['watching', 'friends_recs', 'favorites', 'all_cartoons'];
+
+    var sidebarItems = [
+      { id: 'combo',        title: 'Моя комбинация',     icon: 'combo',      kind: 'section' },
+      { id: 'all_movies',   title: 'Все фильмы',         icon: 'all_movies', kind: 'section' },
+      { id: 'all_tv',       title: 'Все сериалы',        icon: 'all_tv',     kind: 'section' },
+      { id: 'all_cartoons', title: 'Мультфильмы',        icon: 'cartoons',   kind: 'section' },
+      { id: 'ru',           title: 'Наше кино',          icon: 'ru',         kind: 'section' },
+      { id: 'world',        title: 'Мир',                icon: 'world',      kind: 'section' },
+      { id: 'shows',        title: 'ТВ-шоу (РФ)',        icon: 'shows',      kind: 'section' }
+    ];
+    if (splitEastAsia) {
+      sidebarItems.push(
+        { id: 'tr',    title: 'Турецкое',      icon: 'tr',    kind: 'section' },
+        { id: 'kr',    title: 'Корейское',     icon: 'kr',    kind: 'section' },
+        { id: 'in',    title: 'Индийское',     icon: 'in',    kind: 'section' },
+        { id: 'anime', title: 'Японское аниме',icon: 'anime', kind: 'section' }
+      );
+    } else {
+      sidebarItems.push({ id: 'east_asia', title: 'Восток и Азия', icon: 'east_asia', kind: 'section' });
+    }
+    sidebarItems.push(
+      { id: 'watching',     title: 'Смотрю сейчас',     icon: 'watching',  kind: 'list', show_count: true },
+      { id: 'friends_recs', title: 'Друзья рекомендуют',icon: 'friends',   kind: 'list', show_count: true },
+      { id: 'favorites',    title: 'Избранное',         icon: 'favorites', kind: 'list', show_count: true },
+      { id: 'watched',      title: 'Просмотрено',       icon: 'watched',   kind: 'list', show_count: true },
+      { id: 'hidden',       title: 'Скрытые',           icon: 'hidden',    kind: 'list', show_count: true }
+    );
+
+    if (kidsMode) {
+      sidebarItems = sidebarItems.filter(function (it) { return kidsAllowedIds.indexOf(it.id) !== -1; });
+    }
+
+    var actions = HEADER_ACTION_DEFS.filter(function (a) {
+      return !kidsMode || a.kids_visible;
+    });
+
+    return {
+      schema_version: 1,
+      plugin_version: PLUGIN_VER_STR,
+      brand: {
+        name: TORSHARE_BRAND_NAME,
+        sync_name: TORSHARE_SYNC_NAME,
+        help_url: TORSHARE_HELP_URL
+      },
+      header: {
+        strict_clean: true,
+        actions: actions
+      },
+      sidebar: {
+        kids_allowed_ids: kidsAllowedIds,
+        items: sidebarItems
+      }
+    };
+  }
+
+  function getQualityPresetsHeadless() {
+    function badgeForRes(res) {
+      var r = String(res || '1080');
+      if (r === '2160') return '4K';
+      if (r === 'any') return 'MAX';
+      return r + 'p';
+    }
+    var homePresets = BEST_TORRENT_PRESETS.map(function (p) {
+      return {
+        id: p.id,
+        name: p.name,
+        desc: p.desc,
+        badge: badgeForRes(p.cfg && p.cfg.resolution),
+        cfg: Object.assign({}, p.cfg)
+      };
+    });
+    var travelKeys = ['lite_sd', 'fast_720', 'mobile_eco', 'max_seeders'];
+    var travelPresets = [];
+    for (var i = 0; i < travelKeys.length; i++) {
+      var tp = TRAVEL_MODE_PRESETS[travelKeys[i]];
+      if (!tp) continue;
+      travelPresets.push({
+        id: tp.id,
+        short_name: tp.shortName,
+        name: tp.name,
+        badge: badgeForRes(tp.cfg && tp.cfg.resolution),
+        cfg: Object.assign({}, tp.cfg)
+      });
+    }
+    return {
+      home_presets: homePresets,
+      travel_presets: travelPresets
+    };
+  }
+
+  function getNetworkDefaultsHeadless() {
+    return {
+      parsers: PUBLIC_PARSERS.map(function (p) { return Object.assign({}, p); }),
+      parser_check_timeout_ms: 4000,
+      parser_fail_cooldown_ms: 600000,
+      plugin_url: TORSHARE_PLUGIN_URL,
+      help_url: TORSHARE_HELP_URL
+    };
+  }
+
+  function getAudioRulesHeadless(uiLang) {
+    var lang = String(uiLang || 'ru-RU').toLowerCase();
+    var alang = ['ru', 'rus', 'uk', 'ukr', 'en', 'eng'];
+    if (lang.indexOf('uk') === 0) alang = ['uk', 'ukr', 'ru', 'rus', 'en', 'eng'];
+    else if (lang.indexOf('en') === 0) alang = ['en', 'eng', 'ru', 'rus'];
+    return {
+      alang: alang,
+      studio_priority: [
+        'Дубляж', 'Пифагор', 'Red Head Sound', 'HDRezka', 'LostFilm',
+        'Кубик в Кубе', 'NewStudio', 'Jaskier', 'TVShows', 'RHS', 'Flarrow Films', 'AniLibria'
+      ],
+      rus_title_keywords: ['рус', 'rus', 'дубл', 'dub', 'многоголос', 'mvo', 'dvo', 'avo', 'lostfilm', 'hdrezka', 'кубик', 'пифагор', 'rhs', 'jaskier', 'newstudio', 'tvshows', 'anilibria']
+    };
+  }
+
+  var TorShareCore = {
     api_version: CORE_API_VERSION,
     plugin_version: PLUGIN_VER_STR,
     getCatalogSchema: buildCatalogSchemaHeadless,
@@ -2888,12 +3078,21 @@
     buildQuickPicks: buildQuickPicksHeadless,
     filterTmdbItems: filterTmdbItemsHeadless,
     parseAgeRating: parseAgeRatingHeadless,
+    getUiLayout: getUiLayoutHeadless,
+    getQualityPresets: getQualityPresetsHeadless,
+    getNetworkDefaults: getNetworkDefaultsHeadless,
+    getAudioRules: getAudioRulesHeadless,
+    getAppMeta: getAppMetaHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
       PLUGIN_VER: PLUGIN_VER,
       PLUGIN_VER_STR: PLUGIN_VER_STR,
       PLUGIN_VER_NUM: PLUGIN_VER_NUM,
+      TORSHARE_PLUGIN_URL: TORSHARE_PLUGIN_URL,
+      TORSHARE_HELP_URL: TORSHARE_HELP_URL,
+      HEADER_ACTION_ORDER: HEADER_ACTION_ORDER,
+      PUBLIC_PARSERS: PUBLIC_PARSERS,
       GENRE: GENRE,
       SCIFI_KEYWORDS_RE: SCIFI_KEYWORDS_RE,
       ANIME_GIRLS_BLOCK_RE: ANIME_GIRLS_BLOCK_RE,
@@ -2932,25 +3131,26 @@
   };
 
   if (root) {
-    root.TorsherCore = TorsherCore;
+    root.TorShareCore = TorShareCore;
+    root.TorsherCore = TorShareCore;
   }
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));
-// === TORSHER_CORE_END ===
+// === TORSHARE_CORE_END ===
 (function () {
   'use strict';
 
-  if (typeof globalThis !== 'undefined' && (globalThis.__TORSHER_HEADLESS__ || typeof window === 'undefined')) {
+  if (typeof globalThis !== 'undefined' && (globalThis.__TORSHARE_HEADLESS__ || globalThis.__TORSHER_HEADLESS__ || typeof window === 'undefined')) {
     return;
   }
 
-  var _TC = (typeof globalThis !== 'undefined' && globalThis.TorsherCore)
-    ? globalThis.TorsherCore
-    : (typeof window !== 'undefined' ? window.TorsherCore : null);
+  var _TC = (typeof globalThis !== 'undefined' && globalThis.TorShareCore)
+    ? globalThis.TorShareCore
+    : (typeof window !== 'undefined' ? (window.TorShareCore || window.TorsherCore) : null);
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.173';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10059;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.174';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10060;
 
   function isAndroidTvDevice() {
     try {
@@ -3167,7 +3367,7 @@
 
   var DIAG_LOG_MAX = 50;
   var DIAG_LOG_STORAGE_KEY = PLUGIN_ID + '_diag_log';
-  var torsherDiagLog = [];
+  var torshareDiagLog = [];
   var uiTaskTimers = {};
   var _ruGlobalErrorCaptureInstalled = false;
 
@@ -3177,7 +3377,7 @@
       var raw = Lampa.Storage.get(DIAG_LOG_STORAGE_KEY, '');
       var parsed = typeof raw === 'string' ? (raw ? JSON.parse(raw) : null) : raw;
       if (Array.isArray(parsed) && parsed.length) {
-        torsherDiagLog = parsed.slice(-DIAG_LOG_MAX);
+        torshareDiagLog = parsed.slice(-DIAG_LOG_MAX);
       }
     } catch (e) {}
   }
@@ -3185,7 +3385,7 @@
   function saveDiagLogToStorage() {
     try {
       if (!window.Lampa || !Lampa.Storage) return;
-      Lampa.Storage.set(DIAG_LOG_STORAGE_KEY, JSON.stringify(torsherDiagLog.slice(-DIAG_LOG_MAX)));
+      Lampa.Storage.set(DIAG_LOG_STORAGE_KEY, JSON.stringify(torshareDiagLog.slice(-DIAG_LOG_MAX)));
     } catch (e) {}
   }
 
@@ -3201,14 +3401,14 @@
       } else if (detail !== undefined && detail !== null) {
         msg = String(detail);
       }
-      torsherDiagLog.push({
+      torshareDiagLog.push({
         ts: hh + ':' + mm + ':' + ss,
         level: level || 'WARN',
         ctx: String(ctx || 'general'),
         msg: msg.slice(0, 280)
       });
-      if (torsherDiagLog.length > DIAG_LOG_MAX) {
-        torsherDiagLog.splice(0, torsherDiagLog.length - DIAG_LOG_MAX);
+      if (torshareDiagLog.length > DIAG_LOG_MAX) {
+        torshareDiagLog.splice(0, torshareDiagLog.length - DIAG_LOG_MAX);
       }
       saveDiagLogToStorage();
     } catch (eLog) {}
@@ -3324,17 +3524,17 @@
   }
 
   function getDiagLogText() {
-    if (!torsherDiagLog.length) return 'TorShare ' + PLUGIN_VER + ': ошибок за сессию не зафиксировано.';
-    var lines = ['TorShare ' + PLUGIN_VER + ' (' + torsherDiagLog.length + ' записей):'];
-    for (var i = torsherDiagLog.length - 1; i >= 0; i--) {
-      var r = torsherDiagLog[i];
+    if (!torshareDiagLog.length) return 'TorShare ' + PLUGIN_VER + ': ошибок за сессию не зафиксировано.';
+    var lines = ['TorShare ' + PLUGIN_VER + ' (' + torshareDiagLog.length + ' записей):'];
+    for (var i = torshareDiagLog.length - 1; i >= 0; i--) {
+      var r = torshareDiagLog[i];
       lines.push('[' + r.ts + '] ' + r.level + ' ' + r.ctx + (r.msg ? (': ' + r.msg) : ''));
     }
     return lines.join('\n');
   }
 
   // --- Профилировщик фризов (Long Tasks > 80 мс, v0.99.115) ---
-  var torsherPerfStats = {
+  var torsharePerfStats = {
     startedAt: Date.now(),
     longTasks: 0,
     maxMs: 0,
@@ -3348,39 +3548,39 @@
     try {
       var ms = Math.round(Number(durMs || 0));
       var now = Date.now();
-      if (source && source !== 'other') torsherPerfStats.lastOwnAt = now;
+      if (source && source !== 'other') torsharePerfStats.lastOwnAt = now;
       if (ms < 80) return;
-      var key = Object.prototype.hasOwnProperty.call(torsherPerfStats.bySource, source) ? source : 'other';
-      torsherPerfStats.longTasks += 1;
-      torsherPerfStats.bySource[key] += 1;
-      if (ms > torsherPerfStats.maxMs) torsherPerfStats.maxMs = ms;
-      torsherPerfStats.lastAt = now;
-      torsherPerfStats.recent.push({ src: key, ms: ms, ts: formatDiagTime(now) });
-      if (torsherPerfStats.recent.length > 12) torsherPerfStats.recent.shift();
+      var key = Object.prototype.hasOwnProperty.call(torsharePerfStats.bySource, source) ? source : 'other';
+      torsharePerfStats.longTasks += 1;
+      torsharePerfStats.bySource[key] += 1;
+      if (ms > torsharePerfStats.maxMs) torsharePerfStats.maxMs = ms;
+      torsharePerfStats.lastAt = now;
+      torsharePerfStats.recent.push({ src: key, ms: ms, ts: formatDiagTime(now) });
+      if (torsharePerfStats.recent.length > 12) torsharePerfStats.recent.shift();
     } catch (e) {}
   }
 
   function resetPerfStats() {
-    torsherPerfStats.startedAt = Date.now();
-    torsherPerfStats.longTasks = 0;
-    torsherPerfStats.maxMs = 0;
-    torsherPerfStats.lastAt = 0;
-    torsherPerfStats.bySource = { renderPump: 0, badges: 0, prefetch: 0, sync: 0, other: 0 };
-    torsherPerfStats.recent = [];
+    torsharePerfStats.startedAt = Date.now();
+    torsharePerfStats.longTasks = 0;
+    torsharePerfStats.maxMs = 0;
+    torsharePerfStats.lastAt = 0;
+    torsharePerfStats.bySource = { renderPump: 0, badges: 0, prefetch: 0, sync: 0, other: 0 };
+    torsharePerfStats.recent = [];
   }
 
   function formatPerfStatsSummary() {
-    if (!torsherPerfStats.longTasks) {
+    if (!torsharePerfStats.longTasks) {
       return 'Фризов >80 мс не зафиксировано (плавная работа)';
     }
-    var b = torsherPerfStats.bySource;
-    return 'Всего: ' + torsherPerfStats.longTasks + ' (макс ' + torsherPerfStats.maxMs + ' мс) • ряды:' + b.renderPump + ' бейджи:' + b.badges + ' торр:' + b.prefetch + ' синк:' + b.sync + ' Lampa/др:' + b.other;
+    var b = torsharePerfStats.bySource;
+    return 'Всего: ' + torsharePerfStats.longTasks + ' (макс ' + torsharePerfStats.maxMs + ' мс) • ряды:' + b.renderPump + ' бейджи:' + b.badges + ' торр:' + b.prefetch + ' синк:' + b.sync + ' Lampa/др:' + b.other;
   }
 
   function openFreezeProfilerModal(onBack) {
     try {
       if (!window.Lampa || !Lampa.Select) return;
-      var b = torsherPerfStats.bySource;
+      var b = torsharePerfStats.bySource;
       var items = [
         {
           title: '📊 Сводка фризов (кадры > 80 мс)',
@@ -3423,8 +3623,8 @@
           action: 'reset_perf'
         }
       ];
-      for (var i = torsherPerfStats.recent.length - 1; i >= 0; i--) {
-        var r = torsherPerfStats.recent[i];
+      for (var i = torsharePerfStats.recent.length - 1; i >= 0; i--) {
+        var r = torsharePerfStats.recent[i];
         items.push({
           title: '[' + r.ts + '] ' + r.ms + ' мс — ' + r.src,
           subtitle: 'Зафиксированная задержка главного потока',
@@ -3470,7 +3670,7 @@
           var now = Date.now();
           for (var pi = 0; pi < entries.length; pi++) {
             var dur = Number(entries[pi] && entries[pi].duration || 0);
-            if (dur >= 80 && (now - torsherPerfStats.lastOwnAt) > 140) {
+            if (dur >= 80 && (now - torsharePerfStats.lastOwnAt) > 140) {
               recordPerfTask('other', dur);
             }
           }
@@ -3489,10 +3689,10 @@
   var DEBUG_TRACE_TTL_MS = 24 * 60 * 60 * 1000;
   var DEBUG_TRACE_MAX_RAM = 1500;
   var DEBUG_TRACE_MAX_TAIL = 150;
-  var torsherDebugTrace = [];
-  var torsherDebugUnsentIdx = 0;
-  var torsherDebugTailTimer = null;
-  var torsherDebugAutoFlushTimer = null;
+  var torshareDebugTrace = [];
+  var torshareDebugUnsentIdx = 0;
+  var torshareDebugTailTimer = null;
+  var torshareDebugAutoFlushTimer = null;
   var serverDebugLoggingEnabled = false;
   var serverDebugLoggingExpiresAt = 0;
   var debugTraceMemState = null; // in-memory authoritative state synced with Lampa.Storage/localStorage
@@ -3613,11 +3813,11 @@
   }
 
   function saveDebugTailDebounced() {
-    if (torsherDebugTailTimer) return;
-    torsherDebugTailTimer = setTimeout(function () {
-      torsherDebugTailTimer = null;
+    if (torshareDebugTailTimer) return;
+    torshareDebugTailTimer = setTimeout(function () {
+      torshareDebugTailTimer = null;
       try {
-        var tail = torsherDebugTrace.slice(-DEBUG_TRACE_MAX_TAIL);
+        var tail = torshareDebugTrace.slice(-DEBUG_TRACE_MAX_TAIL);
         safeStorageSet(DEBUG_TRACE_TAIL_KEY, JSON.stringify(tail));
       } catch (e) {}
     }, 5000);
@@ -3635,17 +3835,17 @@
           dataClean = '';
         }
       }
-      torsherDebugTrace.push({
+      torshareDebugTrace.push({
         ts: now,
         iso: new Date(now).toISOString(),
         cat: String(cat || 'LOG').slice(0, 20),
         msg: sanitizeDebugStr(msg || ''),
         data: dataClean
       });
-      if (torsherDebugTrace.length > DEBUG_TRACE_MAX_RAM) {
-        var drop = torsherDebugTrace.length - DEBUG_TRACE_MAX_RAM;
-        torsherDebugTrace.splice(0, drop);
-        torsherDebugUnsentIdx = Math.max(0, torsherDebugUnsentIdx - drop);
+      if (torshareDebugTrace.length > DEBUG_TRACE_MAX_RAM) {
+        var drop = torshareDebugTrace.length - DEBUG_TRACE_MAX_RAM;
+        torshareDebugTrace.splice(0, drop);
+        torshareDebugUnsentIdx = Math.max(0, torshareDebugUnsentIdx - drop);
       }
       saveDebugTailDebounced();
     } catch (e) {}
@@ -3671,22 +3871,22 @@
   }
 
   function startDebugAutoFlushTimer() {
-    if (torsherDebugAutoFlushTimer) return;
-    torsherDebugAutoFlushTimer = setInterval(function () {
+    if (torshareDebugAutoFlushTimer) return;
+    torshareDebugAutoFlushTimer = setInterval(function () {
       if (!isDebugTraceEnabled() || !serverDebugLoggingEnabled) {
         stopDebugAutoFlushTimer();
         return;
       }
-      if (torsherDebugTrace.length > torsherDebugUnsentIdx && typeof sendDebugTraceBatchToServer === 'function') {
+      if (torshareDebugTrace.length > torshareDebugUnsentIdx && typeof sendDebugTraceBatchToServer === 'function') {
         sendDebugTraceBatchToServer(false);
       }
     }, 30000);
   }
 
   function stopDebugAutoFlushTimer() {
-    if (torsherDebugAutoFlushTimer) {
-      clearInterval(torsherDebugAutoFlushTimer);
-      torsherDebugAutoFlushTimer = null;
+    if (torshareDebugAutoFlushTimer) {
+      clearInterval(torshareDebugAutoFlushTimer);
+      torshareDebugAutoFlushTimer = null;
     }
   }
 
@@ -3717,20 +3917,20 @@
   function formatDebugTraceText() {
     var p = getDebugSessionPassport();
     var lines = [
-      '=== TORSHER CLIENT DEBUG LOG (' + PLUGIN_VER + ') ===',
+      '=== TORSHARE CLIENT DEBUG LOG (' + PLUGIN_VER + ') ===',
       'Generated: ' + new Date().toISOString(),
       'Passport: ' + JSON.stringify(p),
-      'Trace Entries: ' + torsherDebugTrace.length + ' | Diag Errors: ' + torsherDiagLog.length,
+      'Trace Entries: ' + torshareDebugTrace.length + ' | Diag Errors: ' + torshareDiagLog.length,
       ''
     ];
-    for (var i = 0; i < torsherDebugTrace.length; i++) {
-      var e = torsherDebugTrace[i];
+    for (var i = 0; i < torshareDebugTrace.length; i++) {
+      var e = torshareDebugTrace[i];
       lines.push('[' + (e.iso || e.ts) + '] [' + e.cat + '] ' + e.msg + (e.data ? (' ' + e.data) : ''));
     }
-    if (torsherDiagLog.length) {
-      lines.push('', '--- DIAG ERRORS (' + torsherDiagLog.length + ') ---');
-      for (var j = 0; j < torsherDiagLog.length; j++) {
-        var d = torsherDiagLog[j];
+    if (torshareDiagLog.length) {
+      lines.push('', '--- DIAG ERRORS (' + torshareDiagLog.length + ') ---');
+      for (var j = 0; j < torshareDiagLog.length; j++) {
+        var d = torshareDiagLog[j];
         lines.push('[' + d.ts + '] [' + d.level + '] ' + d.ctx + ': ' + d.msg);
       }
     }
@@ -3745,7 +3945,7 @@
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'torsher_debug_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
+        a.download = 'torshare_debug_' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.txt';
         document.body.appendChild(a);
         a.click();
         setTimeout(function () {
@@ -3766,8 +3966,8 @@
       if (rawTail && typeof rawTail === 'string') {
         var parsedTail = JSON.parse(rawTail);
         if (Array.isArray(parsedTail)) {
-          torsherDebugTrace = parsedTail.slice(-DEBUG_TRACE_MAX_TAIL);
-          torsherDebugUnsentIdx = torsherDebugTrace.length;
+          torshareDebugTrace = parsedTail.slice(-DEBUG_TRACE_MAX_TAIL);
+          torshareDebugUnsentIdx = torshareDebugTrace.length;
         }
       }
       installDebugGlobalErrorHooks();
@@ -3793,12 +3993,12 @@
           action: 'toggle_debug_trace'
         },
         {
-          title: '📤 Отправить лог на сервер (' + torsherDebugTrace.length + ')',
+          title: '📤 Отправить лог на сервер (' + torshareDebugTrace.length + ')',
           subtitle: serverDebugLoggingEnabled ? 'Сохранить подробный лог на Sync-сервер (Synology)' : 'Проверить статус сервера и отправить лог (если включено в админке)',
           action: 'upload_debug_trace'
         },
         {
-          title: '💾 Сохранить / скопировать подробный лог (' + torsherDebugTrace.length + ')',
+          title: '💾 Сохранить / скопировать подробный лог (' + torshareDebugTrace.length + ')',
           subtitle: 'Скачать .txt на Android или скопировать в буфер обмена',
           action: 'export_debug_trace'
         },
@@ -3808,12 +4008,12 @@
           action: 'traffic_light'
         },
         {
-          title: '⚡ Профилировщик фризов (>80 мс: ' + torsherPerfStats.longTasks + ')',
+          title: '⚡ Профилировщик фризов (>80 мс: ' + torsharePerfStats.longTasks + ')',
           subtitle: formatPerfStatsSummary(),
           action: 'freeze_profiler'
         },
         {
-          title: '📋 Скопировать лог (' + torsherDiagLog.length + ')',
+          title: '📋 Скопировать лог (' + torshareDiagLog.length + ')',
           subtitle: 'Скопировать последние ошибки и события в буфер обмена',
           action: 'copy'
         },
@@ -3823,16 +4023,16 @@
           action: 'clear'
         }
       ];
-      if (!torsherDiagLog.length) {
+      if (!torshareDiagLog.length) {
         items.push({
           title: '✅ Ошибок не зафиксировано',
           subtitle: 'Версия ' + PLUGIN_VER + ' работает штатно',
           action: 'noop'
         });
       } else {
-        var shown = Math.min(20, torsherDiagLog.length);
-        for (var i = torsherDiagLog.length - 1; i >= torsherDiagLog.length - shown; i--) {
-          var row = torsherDiagLog[i];
+        var shown = Math.min(20, torshareDiagLog.length);
+        for (var i = torshareDiagLog.length - 1; i >= torshareDiagLog.length - shown; i--) {
+          var row = torshareDiagLog[i];
           items.push({
             title: '[' + row.ts + '] ' + row.ctx,
             subtitle: row.msg || row.level,
@@ -3879,9 +4079,9 @@
             if (typeof copyTextToClipboardSafe === 'function') copyTextToClipboardSafe(getDiagLogText());
             noty('Лог диагностики скопирован');
           } else if (a.action === 'clear') {
-            torsherDiagLog = [];
-            torsherDebugTrace = [];
-            torsherDebugUnsentIdx = 0;
+            torshareDiagLog = [];
+            torshareDebugTrace = [];
+            torshareDebugUnsentIdx = 0;
             saveDiagLogToStorage();
             try { debugStorageSet(DEBUG_TRACE_TAIL_KEY, '[]'); } catch (eClr) {}
             noty('Логи диагностики и отладки очищены');
@@ -3904,7 +4104,7 @@
       pushDiagEntry('WARN', ctx, err);
       if (isDebugTraceEnabled()) debugTrace('WARN', String(ctx || ''), err && err.message ? err.message : String(err || ''));
       if (window.console && typeof console.warn === 'function') {
-        console.warn('[torsher ' + PLUGIN_VER + '] ' + ctx + ':', err);
+        console.warn('[torshare ' + PLUGIN_VER + '] ' + ctx + ':', err);
       }
     } catch (e) {}
   }
@@ -4089,7 +4289,7 @@
     return LEGACY_ROW_ID_MAP[id] || id;
   }
 
-  function getTorsherIconMap() {
+  function getTorShareIconMap() {
     var innerEye =
       '<path class="ru-ico-blue" d="M7.2 8.2s2.1-2.8 4.8-2.8 4.8 2.8 4.8 2.8-2.1 2.8-4.8 2.8-4.8-2.8-4.8-2.8z" fill="none" stroke="#38bdf8" stroke-width="1.7"/>' +
       '<circle class="ru-ico-blue-fill" cx="12" cy="8.2" r="1.35" fill="#38bdf8" stroke="none"/>';
@@ -4233,11 +4433,11 @@
     );
 
     return {
-      watching: makeTorsherIcon(innerEye),
-      friends: makeTorsherIcon(innerFriends),
-      favorites: makeTorsherIcon(innerFavStar),
-      watched: makeTorsherIcon(innerCheck),
-      hidden: makeTorsherIcon(innerRedCross),
+      watching: makeTorShareIcon(innerEye),
+      friends: makeTorShareIcon(innerFriends),
+      favorites: makeTorShareIcon(innerFavStar),
+      watched: makeTorShareIcon(innerCheck),
+      hidden: makeTorShareIcon(innerRedCross),
       combo: catCombo,
       all_movies: catMovies,
       all_tv: catTv,
@@ -4250,8 +4450,8 @@
       cartoons: catCartoons,
       anime: catAnime,
       shows: catShows,
-      standard: makeTorsherIcon(innerHome),
-      more: makeTorsherIcon(innerMore)
+      standard: makeTorShareIcon(innerHome),
+      more: makeTorShareIcon(innerMore)
     };
   }
 
@@ -4259,9 +4459,9 @@
     return '<svg class="ru-cat-svg" viewBox="0 0 28 28" fill="none">' + (innerSvg || '') + '</svg>';
   }
 
-  function makeTorsherIcon(innerSvg) {
+  function makeTorShareIcon(innerSvg) {
     return (
-      '<svg class="ru-torsher-svg" viewBox="0 0 24 24" fill="none">' +
+      '<svg class="ru-torshare-svg" viewBox="0 0 24 24" fill="none">' +
         '<path d="M5.2 2.8h13.6L21.4 13.4H2.6L5.2 2.8z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>' +
         (innerSvg || '') +
         '<line x1="12" y1="13.4" x2="12" y2="20.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
@@ -4470,25 +4670,25 @@
         '.head__actions .open--notice, .head__action.open--notice, .head__action.notice--icon { display: none !important; }' +
         '.head__actions .full--screen, .head__action.full--screen { display: none !important; }' +
         '.head__actions .open--broadcast, .head__action.open--broadcast, .head__actions .open--friends, .head__action.open--friends, .head__actions .open--friend, .head__action.open--friend, .head__actions .open--invite, .head__action.open--invite, .head__actions .head__action--friends { display: none !important; }' +
-        '.menu__item .ru-torsher-svg [fill="none"], .menu__item.focus .ru-torsher-svg [fill="none"], .menu__item.hover .ru-torsher-svg [fill="none"] { fill: none !important; }' +
-        '.menu__item.focus .ru-torsher-svg [stroke="currentColor"] { stroke: #111111 !important; }' +
-        '.menu__item.focus .ru-torsher-svg [fill="currentColor"] { fill: #111111 !important; stroke: none !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-blue { fill: none !important; stroke: #38bdf8 !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-blue-fill { fill: #38bdf8 !important; stroke: none !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-blue { fill: none !important; stroke: #0284c7 !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-blue-fill { fill: #0284c7 !important; stroke: none !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-purple { fill: none !important; stroke: #a855f7 !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-purple-fill { fill: #a855f7 !important; stroke: none !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-purple { fill: none !important; stroke: #7e22ce !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-purple-fill { fill: #7e22ce !important; stroke: none !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-green { fill: none !important; stroke: #46d369 !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-green-fill { fill: #46d369 !important; stroke: none !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-green { fill: none !important; stroke: #15803d !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-green-fill { fill: #15803d !important; stroke: none !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-gold { fill: #f5c518 !important; stroke: #f5c518 !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-gold { fill: #ca8a04 !important; stroke: #ca8a04 !important; }' +
-        '.menu__item .ru-torsher-svg .ru-ico-red { fill: none !important; stroke: #ef4444 !important; }' +
-        '.menu__item.focus .ru-torsher-svg .ru-ico-red { fill: none !important; stroke: #dc2626 !important; }' +
+        '.menu__item .ru-torshare-svg [fill="none"], .menu__item.focus .ru-torshare-svg [fill="none"], .menu__item.hover .ru-torshare-svg [fill="none"] { fill: none !important; }' +
+        '.menu__item.focus .ru-torshare-svg [stroke="currentColor"] { stroke: #111111 !important; }' +
+        '.menu__item.focus .ru-torshare-svg [fill="currentColor"] { fill: #111111 !important; stroke: none !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-blue { fill: none !important; stroke: #38bdf8 !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-blue-fill { fill: #38bdf8 !important; stroke: none !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-blue { fill: none !important; stroke: #0284c7 !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-blue-fill { fill: #0284c7 !important; stroke: none !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-purple { fill: none !important; stroke: #a855f7 !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-purple-fill { fill: #a855f7 !important; stroke: none !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-purple { fill: none !important; stroke: #7e22ce !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-purple-fill { fill: #7e22ce !important; stroke: none !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-green { fill: none !important; stroke: #46d369 !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-green-fill { fill: #46d369 !important; stroke: none !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-green { fill: none !important; stroke: #15803d !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-green-fill { fill: #15803d !important; stroke: none !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-gold { fill: #f5c518 !important; stroke: #f5c518 !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-gold { fill: #ca8a04 !important; stroke: #ca8a04 !important; }' +
+        '.menu__item .ru-torshare-svg .ru-ico-red { fill: none !important; stroke: #ef4444 !important; }' +
+        '.menu__item.focus .ru-torshare-svg .ru-ico-red { fill: none !important; stroke: #dc2626 !important; }' +
         '.menu__item .ru-cat-svg { width: 1.55em !important; height: 1.55em !important; min-width: 1.55em; display: block; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35)); transition: transform 0.14s ease; }' +
         '.menu__item.focus .ru-cat-svg, .menu__item.hover .ru-cat-svg { transform: scale(1.1); }' +
         '.ru-head-account { position: relative; }' +
@@ -4512,7 +4712,7 @@
         '.ru-tl-led--err { background: #ef4444; box-shadow: 0 0 4px rgba(239, 68, 68, 0.9); }' +
         '.ru-tl-led--checking { background: #38bdf8; animation: ruSyncPulse 1s infinite ease-in-out; }' +
         '.ru-tl-led--unconfigured { background: rgba(255, 255, 255, 0.22); box-shadow: none; }' +
-        'body.torsher-lite-mode .ru-tl-led { box-shadow: none !important; }' +
+        'body.torshare-lite-mode .ru-tl-led { box-shadow: none !important; }' +
         '@keyframes ruSyncPulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.45; transform: scale(0.8); } }' +
         '.ru-menu-badge {' +
           'margin-left: auto; padding: 0.08em 0.45em; border-radius: 999px;' +
@@ -4845,7 +5045,7 @@
         '.full-start-new__buttons.ru-buttons-scroll-row.ru-scroll-has-more, .full-start__buttons.ru-buttons-scroll-row.ru-scroll-has-more { -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%); mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%); }' +
         'body.ru-kids-profile:not(.ru-kids-allow-torrents) .full-start__button.view--torrent, body.ru-kids-profile:not(.ru-kids-allow-torrents) .ru-card-quick-torrents, body.ru-kids-profile .ru-head-help { display: none !important; }';
       style.textContent += '\n.ru-introdb-skip-btn { position: fixed; right: 3.2em; bottom: 6.2em; z-index: 999999 !important; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.78em 1.35em; border-radius: 0.75em; background: rgba(16, 20, 30, 0.92); border: 2px solid #f5c518; color: #ffffff; font-size: 1.15em; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65); cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }\n.ru-introdb-skip-btn.focus, .ru-introdb-skip-btn:hover { background: #f5c518; color: #11131a; transform: scale(1.05); }\n.ru-introdb-skip-hint { font-size: 0.76em; opacity: 0.85; padding: 0.14em 0.48em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.16); }\n.ru-introdb-skip-btn.focus .ru-introdb-skip-hint { background: rgba(0, 0, 0, 0.18); }';
-      style.textContent += '\n.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torsher-lite-mode .ru-card-badge, body.torsher-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torsher-lite-mode .selectbox, body.torsher-lite-mode .modal { backdrop-filter: none !important; }';
+      style.textContent += '\n.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
       applyLiteModeClass();
       if (typeof applyCinemaCardClass === 'function') applyCinemaCardClass();
@@ -5082,8 +5282,8 @@
   function applyLiteModeClass() {
     try {
       if (document && document.body && document.body.classList) {
-        if (isLiteMode()) document.body.classList.add('torsher-lite-mode');
-        else document.body.classList.remove('torsher-lite-mode');
+        if (isLiteMode()) document.body.classList.add('torshare-lite-mode');
+        else document.body.classList.remove('torshare-lite-mode');
       }
     } catch (e) {}
   }
@@ -10644,12 +10844,12 @@
       }
       // v0.99.60 / v0.99.162: Всегда учитываем активные оверлеи Торшера («Кто смотрит?», PIN, справка, заставка),
       // чтобы фоновые задачи и перезагрузки главной не воровали фокус контроллера на Android TV.
-      // Затухающую заставку (#ru-torsher-splash.is-hiding) не считаем блокирующей, чтобы не срывать стартовое обновление главной.
+      // Затухающую заставку (#ru-torshare-splash.is-hiding) не считаем блокирующей, чтобы не срывать стартовое обновление главной.
       if (typeof profilePickerOpen !== 'undefined' && profilePickerOpen) return true;
       if (typeof pinModalOpen !== 'undefined' && pinModalOpen) return true;
       if (typeof onboardingWizardOpen !== 'undefined' && onboardingWizardOpen) return true;
       if (typeof document !== 'undefined' && document.querySelector) {
-        if (document.querySelector('.ru-picker-overlay, .ru-pin-overlay, .ru-av-overlay, #ru-torsher-splash:not(.is-hiding), #ru-onboarding-overlay, .ru-onb-overlay, #ru-help-overlay')) {
+        if (document.querySelector('.ru-picker-overlay, .ru-pin-overlay, .ru-av-overlay, #ru-torshare-splash:not(.is-hiding), #ru-onboarding-overlay, .ru-onb-overlay, #ru-help-overlay')) {
           return true;
         }
         var extNode = document.querySelector('.extensions:not(.hide)');
@@ -13451,15 +13651,15 @@
         Lampa.Settings.listener.follow('open', function (e) {
           var openedName = e && e.name ? String(e.name) : '';
           if (openedName === PLUGIN_ID || openedName.indexOf(PLUGIN_ID + '_') === 0) {
-            torsherSettingsVisited = true;
+            torshareSettingsVisited = true;
           }
           setTimeout(reorderLampaSettingsMenu, 40);
           setTimeout(reorderLampaSettingsMenu, 180);
         });
         Lampa.Settings.listener.follow('close', function () {
-          activeTorsherSettingsSub = '';
+          activeTorShareSettingsSub = '';
           if (typeof setKeyboardOpenBodyGuard === 'function') setKeyboardOpenBodyGuard(false);
-          torsherSettingsVisited = false;
+          torshareSettingsVisited = false;
           // Обновляем главную страницу при выходе из настроек ТОЛЬКО если реально были изменены настройки главной (settingsDirty / startModeDirty / watchingRowDirty)
           if (settingsDirty || startModeDirty || watchingRowDirty) {
             if (typeof ensureDirtyHomeWatcher === 'function') ensureDirtyHomeWatcher();
@@ -13517,7 +13717,7 @@
   }
 
   // Универсальное окно выхода / смены профиля (в т.ч. при нажатии B на геймпаде с главного экрана)
-  function openTorsherExitModal(returnCtrl) {
+  function openTorShareExitModal(returnCtrl) {
     try {
       if (!window.Lampa || !Lampa.Select || typeof Lampa.Select.show !== 'function') {
         exitLampaAppSafe();
@@ -13554,7 +13754,7 @@
         onBack: function () { backToController(prevCtrl); }
       });
     } catch (eEx) {
-      logSilentError('openTorsherExitModal', eEx);
+      logSilentError('openTorShareExitModal', eEx);
     }
   }
 
@@ -13673,7 +13873,7 @@
 
       // Если мы уже на корневом экране (main/menu) и Lampa.Controller.back() ничего не закрыл — открываем окно выхода
       if (beforeStackLen <= 1 && afterStackLen <= 1 && beforeCtrl === afterCtrl && (beforeCtrl === 'content' || beforeCtrl === 'menu')) {
-        openTorsherExitModal(beforeCtrl);
+        openTorShareExitModal(beforeCtrl);
       }
       return true;
     } catch (eGb) {
@@ -14389,8 +14589,8 @@
     });
   }
 
-  function buildTorsherMenuDefs() {
-    var icons = getTorsherIconMap();
+  function buildTorShareMenuDefs() {
+    var icons = getTorShareIconMap();
     return [
       {
         id: PLUGIN_ID + '_menu_combo',
@@ -14758,7 +14958,7 @@
 
       var kidsActive = (typeof isActiveProfileKids === 'function' && isActiveProfileKids());
       $('body').toggleClass('ru-kids-profile', kidsActive).toggleClass('ru-kids-allow-torrents', getBool('kids_show_quick_torrents', false));
-      var defs = buildTorsherMenuDefs();
+      var defs = buildTorShareMenuDefs();
       if (kidsActive) {
         var kidsAllowed = {};
         kidsAllowed[PLUGIN_ID + '_menu_watching'] = 1;
@@ -14935,7 +15135,7 @@
     }
 
     return {
-      plugin: 'torsher',
+      plugin: 'torshare',
       ver: PLUGIN_VER,
       ts: Date.now(),
       settings: {
@@ -15069,7 +15269,7 @@
     }
     if (typeof s.account_avatar === 'string' && /^[a-z0-9_]{2,32}(:glasses)?$/.test(s.account_avatar) && typeof getActiveAccount === 'function' && typeof updateAccountRecord === 'function') {
       var actForAv = getActiveAccount();
-      if (actForAv && !actForAv.isKids && String(actForAv.avatar || 'torsher') !== s.account_avatar) {
+      if (actForAv && !actForAv.isKids && String(actForAv.avatar || 'torshare') !== s.account_avatar) {
         updateAccountRecord(actForAv.id, { avatar: s.account_avatar });
         if (typeof updateHeaderAccountIcon === 'function') updateHeaderAccountIcon();
       }
@@ -15091,15 +15291,15 @@
     if (typeof s.split_east_asia_menu === 'boolean') setBool('split_east_asia_menu', s.split_east_asia_menu);
     if (typeof s.gold_accent === 'boolean') {
       setBool('gold_accent', s.gold_accent);
-      if (typeof applyTorsherVisualPrefs === 'function') applyTorsherVisualPrefs();
+      if (typeof applyTorShareVisualPrefs === 'function') applyTorShareVisualPrefs();
     }
     if (typeof s.hide_head_dots === 'boolean') {
       setBool('hide_head_dots', s.hide_head_dots);
-      if (typeof applyTorsherVisualPrefs === 'function') applyTorsherVisualPrefs();
+      if (typeof applyTorShareVisualPrefs === 'function') applyTorShareVisualPrefs();
     }
     if (typeof s.strict_clean_header === 'boolean') {
       setBool('strict_clean_header', s.strict_clean_header);
-      if (typeof applyTorsherVisualPrefs === 'function') applyTorsherVisualPrefs();
+      if (typeof applyTorShareVisualPrefs === 'function') applyTorShareVisualPrefs();
     }
     if (typeof s.torrents_quick_picks === 'boolean') setBool('torrents_quick_picks', s.torrents_quick_picks);
     if (typeof s.auto_play_single_file === 'boolean') setBool('auto_play_single_file', s.auto_play_single_file);
@@ -15243,7 +15443,7 @@
       var $html = $(
         '<div class="about">' +
           'Вставьте JSON резервной копии «TorShare» и нажмите «Восстановить»:' +
-          '<textarea class="ru-backup-textarea" placeholder="{&quot;plugin&quot;:&quot;torsher&quot;,...}"></textarea>' +
+          '<textarea class="ru-backup-textarea" placeholder="{&quot;plugin&quot;:&quot;torshare&quot;,...}"></textarea>' +
         '</div>'
       );
       var $ta = $html.find('textarea');
@@ -15339,7 +15539,7 @@
 
   function closeSettingsCompletely() {
     try {
-      activeTorsherSettingsSub = '';
+      activeTorShareSettingsSub = '';
       if (typeof setKeyboardOpenBodyGuard === 'function') setKeyboardOpenBodyGuard(false);
       if (Lampa.Settings && typeof Lampa.Settings.close === 'function') {
         Lampa.Settings.close();
@@ -15970,7 +16170,7 @@
   var startupSyncPending = false;
   var syncLastStatus = 'local'; // 'local' | 'ok' | 'syncing' | 'offline' | 'auth_error'
 
-  function getTorsherLampIconSvg(accentColor) {
+  function getTorShareLampIconSvg(accentColor) {
     var col = accentColor || '#f5c518';
     return (
       '<svg viewBox="0 0 24 24" fill="none">' +
@@ -15981,7 +16181,7 @@
     );
   }
 
-  function getTorsherAccountIconSvg(accentColor) {
+  function getTorShareAccountIconSvg(accentColor) {
     var col = accentColor || 'currentColor';
     return (
       '<svg viewBox="0 0 24 24" fill="none">' +
@@ -16017,7 +16217,7 @@
     { id: 'woman_mature_waves', name: 'Зрелая (укладка)', emoji: '💫', group: 'women', supportsGlasses: true },
     { id: 'woman_cool', name: 'Киноманка', emoji: '🕶️', group: 'women', supportsGlasses: false },
     // Символы
-    { id: 'torsher', name: 'TorShare', emoji: '🛋️', group: 'symbols', supportsGlasses: false },
+    { id: 'torshare', name: 'TorShare', emoji: '🛋️', group: 'symbols', supportsGlasses: false },
     { id: 'projector', name: 'Кинопроектор', emoji: '🎬', group: 'symbols', supportsGlasses: false },
     { id: 'clapper', name: 'Кинохлопушка', emoji: '🎞️', group: 'symbols', supportsGlasses: false },
     { id: 'crown', name: 'Корона', emoji: '👑', group: 'symbols', supportsGlasses: false },
@@ -16026,7 +16226,7 @@
   ];
 
   function parseAdultAvatarId(raw) {
-    var s = String(raw || 'torsher').trim();
+    var s = String(raw || 'torshare').trim();
     var hasGlasses = false;
     if (s.slice(-8) === ':glasses') {
       hasGlasses = true;
@@ -16036,7 +16236,7 @@
     for (var i = 0; i < ADULT_AVATARS.length; i++) {
       if (ADULT_AVATARS[i].id === s) { found = ADULT_AVATARS[i]; break; }
     }
-    if (!found) return { baseId: 'torsher', glasses: false, item: ADULT_AVATARS[12] };
+    if (!found) return { baseId: 'torshare', glasses: false, item: ADULT_AVATARS[12] };
     return { baseId: found.id, glasses: !!(hasGlasses && found.supportsGlasses), item: found };
   }
 
@@ -16055,8 +16255,8 @@
     var id = parsed.baseId;
     var glasses = parsed.glasses;
     var col = accentColor || '#f5c518';
-    if (id === 'torsher') {
-      return getTorsherAccountIconSvg(col);
+    if (id === 'torshare') {
+      return getTorShareAccountIconSvg(col);
     }
     var cls = isMini ? 'ru-adult-svg ru-adult-svg--mini' : 'ru-adult-svg';
     var cachedAvMod = (typeof getCachedServerModule === 'function') ? getCachedServerModule('avatars_pack') : null;
@@ -16071,7 +16271,7 @@
     if (srvAdultTpl) {
       return '<svg class="' + cls + '" viewBox="0 0 64 64" width="64" height="64" xmlns="http://www.w3.org/2000/svg">' + srvAdultTpl.split('__COL__').join(col) + glassesSvg + '</svg>';
     }
-    return getTorsherAccountIconSvg(col);
+    return getTorShareAccountIconSvg(col);
   }
 
   // === МОДУЛЬНАЯ ЗАГРУЗКА С СЕРВЕРА (Вариант Б v0.99.118) + ЕДИНЫЙ /api/bootstrap + ТЕЛЕМЕТРИЯ ===
@@ -16143,7 +16343,7 @@
         if (data.me && acc && typeof updateAccountRecord === 'function') {
           var patch = {};
           if (data.me.color && /^#[0-9a-fA-F]{6}$/.test(data.me.color) && !acc.isKids && acc.color !== data.me.color) patch.color = data.me.color;
-          if (data.me.avatar && /^[a-z0-9_]{2,32}(:glasses)?$/.test(data.me.avatar) && !acc.isKids && (acc.avatar || 'torsher') !== data.me.avatar) patch.avatar = data.me.avatar;
+          if (data.me.avatar && /^[a-z0-9_]{2,32}(:glasses)?$/.test(data.me.avatar) && !acc.isKids && (acc.avatar || 'torshare') !== data.me.avatar) patch.avatar = data.me.avatar;
           if (data.me.kidsAvatar && acc.isKids && acc.kidsAvatar !== data.me.kidsAvatar) patch.kidsAvatar = data.me.kidsAvatar;
           if (data.me.kidsColor && acc.isKids && acc.kidsColor !== data.me.kidsColor) patch.kidsColor = data.me.kidsColor;
           if (Object.keys(patch).length) {
@@ -16206,7 +16406,7 @@
         return;
       }
       var payload = {
-        plugin: 'torsher',
+        plugin: 'torshare',
         baseRev: Number(syncLastRevByAcc[acc.id] || 0) || 0,
         delta: localSnap
       };
@@ -16225,7 +16425,7 @@
           if (typeof onResult === 'function') onResult({ authError: true });
           return;
         }
-        if (status === 200 && data && data.ok && data.snapshot && data.snapshot.plugin === 'torsher') {
+        if (status === 200 && data && data.ok && data.snapshot && data.snapshot.plugin === 'torshare') {
           if (data.rev) syncLastRevByAcc[acc.id] = Number(data.rev) || 0;
           var et = respEtag || data.etag || '';
           if (et) syncLastEtagByAcc[acc.id] = et;
@@ -16260,10 +16460,10 @@
         deviceName: devName || (isAndroidTvDevice() ? 'Android TV' : 'Mobile/Tablet'),
         deviceType: devType || (isAndroidTvDevice() ? 'tv_box' : 'tablet'),
         pluginVersion: PLUGIN_VER,
-        longTasks: torsherPerfStats ? torsherPerfStats.longTasks : 0,
-        maxMs: torsherPerfStats ? torsherPerfStats.maxMs : 0,
-        bySource: torsherPerfStats ? torsherPerfStats.bySource : {},
-        recent: torsherPerfStats ? torsherPerfStats.recent : []
+        longTasks: torsharePerfStats ? torsharePerfStats.longTasks : 0,
+        maxMs: torsharePerfStats ? torsharePerfStats.maxMs : 0,
+        bySource: torsharePerfStats ? torsharePerfStats.bySource : {},
+        recent: torsharePerfStats ? torsharePerfStats.recent : []
       };
       httpJsonRequest('POST', srv + '/api/diagnostics/perf', tok, payload, 6000, function (err, status, data) {
         if (typeof cb === 'function') cb(!err && status === 200 && data && data.ok);
@@ -16286,8 +16486,8 @@
         if (typeof cb === 'function') cb(false, 'no_server', 0);
         return;
       }
-      var startIdx = manual ? 0 : Math.max(0, torsherDebugUnsentIdx);
-      var slice = torsherDebugTrace.slice(startIdx);
+      var startIdx = manual ? 0 : Math.max(0, torshareDebugUnsentIdx);
+      var slice = torshareDebugTrace.slice(startIdx);
       if (!slice.length && !manual) {
         if (typeof cb === 'function') cb(true, 'empty', 0);
         return;
@@ -16307,7 +16507,7 @@
         passport: (manual || startIdx === 0) ? getDebugSessionPassport() : null,
         entries: slice
       };
-      var sentUpTo = torsherDebugTrace.length;
+      var sentUpTo = torshareDebugTrace.length;
       httpJsonRequest('POST', srv + '/api/debug/logs', tok, payload, 8000, function (err, status, data) {
         if (status === 403 && data && data.error === 'debug_logging_disabled') {
           if (typeof setServerDebugGateState === 'function') setServerDebugGateState(false, 0);
@@ -16315,7 +16515,7 @@
           return;
         }
         if (!err && status === 200 && data && data.ok) {
-          torsherDebugUnsentIdx = Math.max(torsherDebugUnsentIdx, sentUpTo);
+          torshareDebugUnsentIdx = Math.max(torshareDebugUnsentIdx, sentUpTo);
           if (typeof setServerDebugGateState === 'function') {
             setServerDebugGateState(true, data.expiresAt || (Date.now() + 24 * 60 * 60 * 1000));
           }
@@ -16330,7 +16530,7 @@
   }
 
   if (typeof window !== 'undefined') {
-    window.__ruTorsherCore = {
+    window.__ruTorShareCore = {
       version: PLUGIN_VER,
       verNum: PLUGIN_VER_NUM,
       getCachedServerModule: getCachedServerModule,
@@ -16961,7 +17161,7 @@
     var mCardProgress = (typeof mergeCardProgressMaps === 'function') ? mergeCardProgressMaps(localSnap.card_progress, remoteSnap.card_progress) : (localSnap.card_progress || remoteSnap.card_progress || {});
 
     return {
-      plugin: 'torsher',
+      plugin: 'torshare',
       ver: PLUGIN_VER,
       ts: Date.now(),
       updatedAt: Math.max(Number(localSnap.updatedAt || 0), Number(remoteSnap.updatedAt || 0), Date.now()),
@@ -17202,17 +17402,17 @@
       xhr.open(method, url, true);
       xhr.timeout = timeoutMs || 4000;
       if (String(key || '').indexOf('tdt_') === 0) xhr.setRequestHeader('Authorization', 'Bearer ' + key);
-      else xhr.setRequestHeader('X-Torsher-Key', key);
+      else xhr.setRequestHeader('X-TorShare-Key', key);
       if (bodyObj !== null && bodyObj !== undefined) {
         xhr.setRequestHeader('Content-Type', 'application/json');
       }
       try {
         var devAcc = (typeof getActiveAccount === 'function') ? getActiveAccount() : null;
-        if (devAcc && devAcc.deviceId && (!extraHeaders || !extraHeaders['X-Torsher-Device-Id'])) {
-          xhr.setRequestHeader('X-Torsher-Device-Id', String(devAcc.deviceId));
+        if (devAcc && devAcc.deviceId && (!extraHeaders || !extraHeaders['X-TorShare-Device-Id'])) {
+          xhr.setRequestHeader('X-TorShare-Device-Id', String(devAcc.deviceId));
         }
-        if (typeof PLUGIN_VER === 'string' && PLUGIN_VER && (!extraHeaders || !extraHeaders['X-Torsher-App-Version'])) {
-          xhr.setRequestHeader('X-Torsher-App-Version', PLUGIN_VER);
+        if (typeof PLUGIN_VER === 'string' && PLUGIN_VER && (!extraHeaders || !extraHeaders['X-TorShare-App-Version'])) {
+          xhr.setRequestHeader('X-TorShare-App-Version', PLUGIN_VER);
         }
       } catch (eDevHdr) {}
       if (extraHeaders && typeof extraHeaders === 'object') {
@@ -17231,7 +17431,7 @@
         try {
           if (typeof xhr.getResponseHeader === 'function') {
             respEtag = String(xhr.getResponseHeader('ETag') || '');
-            var lastDevRaw = String(xhr.getResponseHeader('X-Torsher-Last-Sync-Device') || '').trim();
+            var lastDevRaw = String(xhr.getResponseHeader('X-TorShare-Last-Sync-Device') || '').trim();
             if (lastDevRaw && typeof getActiveAccount === 'function' && typeof updateAccountRecord === 'function') {
               var aCur = getActiveAccount();
               if (aCur && aCur.id) {
@@ -17438,7 +17638,7 @@
       if (typeof syncLinkedTorrServerProfileIfNeeded === 'function') {
         try { syncLinkedTorrServerProfileIfNeeded(); } catch (eTsSync) {}
       }
-      var hasRemote = status === 200 && remoteData && typeof remoteData === 'object' && remoteData.plugin === 'torsher';
+      var hasRemote = status === 200 && remoteData && typeof remoteData === 'object' && remoteData.plugin === 'torshare';
       var merged = hasRemote ? mergeProfileSnapshots(localSnap, remoteData) : localSnap;
       var mergedDig = snapshotDigest(merged);
       var remoteDig = hasRemote ? snapshotDigest(remoteData) : '';
@@ -17624,7 +17824,7 @@
         return;
       }
 
-      var hasRemote = status === 200 && remoteData && typeof remoteData === 'object' && remoteData.plugin === 'torsher';
+      var hasRemote = status === 200 && remoteData && typeof remoteData === 'object' && remoteData.plugin === 'torshare';
       var merged = null;
       if (localSnap && hasRemote) merged = mergeProfileSnapshots(localSnap, remoteData);
       else if (hasRemote) merged = remoteData;
@@ -17740,7 +17940,7 @@
           try {
             window.fetch(url, {
               method: 'POST',
-              headers: String(key || '').indexOf('tdt_') === 0 ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key } : { 'Content-Type': 'application/json', 'X-Torsher-Key': key },
+              headers: String(key || '').indexOf('tdt_') === 0 ? { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key } : { 'Content-Type': 'application/json', 'X-TorShare-Key': key },
               body: bodyStr,
               keepalive: true
             }).catch(function () {});
@@ -18166,7 +18366,7 @@
         if (KIDS_AVATARS[ka].id === (acc.kidsAvatar || 'cat')) { curKidsAv = KIDS_AVATARS[ka]; break; }
       }
     }
-    var curAdultAvMeta = !acc.isKids ? findAdultAvatarMeta(acc.avatar || 'torsher') : null;
+    var curAdultAvMeta = !acc.isKids ? findAdultAvatarMeta(acc.avatar || 'torshare') : null;
     var items = [
       { title: 'Имя: ' + (acc.name || 'Без имени'), action: 'name' },
       ((acc.token || acc.key) ? { title: 'Логин для друзей: ' + (acc.login ? '@' + acc.login : 'не задан'), subtitle: 'Можно сменить — привязан к вашему ключу и ID', action: 'login' } : null),
@@ -18346,9 +18546,9 @@
     });
   }
 
-  function openTorsherSettingsPanel(subComponent, _pinVerified) {
+  function openTorShareSettingsPanel(subComponent, _pinVerified) {
     if (!_pinVerified && typeof isActiveProfileKids === 'function' && isActiveProfileKids() && typeof hasAnyPinProtectedAccount === 'function' && hasAnyPinProtectedAccount()) {
-      requireParentPinIfNeeded('settings', null, function () { openTorsherSettingsPanel(subComponent, true); });
+      requireParentPinIfNeeded('settings', null, function () { openTorShareSettingsPanel(subComponent, true); });
       return;
     }
     try {
@@ -18367,18 +18567,18 @@
                 var $folder = $('.settings-folder[data-component="' + targetComp + '"]').first();
                 if ($folder.length) $folder.trigger('hover:enter');
               }
-            } catch (e2) { logWarn('openTorsherSettingsPanel.create', e2); }
+            } catch (e2) { logWarn('openTorShareSettingsPanel.create', e2); }
           }, 90);
-        } catch (e1) { logWarn('openTorsherSettingsPanel.toggle', e1); }
+        } catch (e1) { logWarn('openTorShareSettingsPanel.toggle', e1); }
       }, 60);
     } catch (err) {
-      logWarn('openTorsherSettingsPanel', err);
+      logWarn('openTorShareSettingsPanel', err);
     }
   }
 
   // === Зашифрованный сейф серверов (v1: PBKDF2-HMAC-SHA256 + HMAC-SHA256-CTR + Encrypt-then-MAC) ===
   // === Облачные профили TorrServer (AES-256-GCM на сервере, локальное применение в Lampa.Storage) ===
-  // Все сетевые модули (05b, 06b, 06d, 06e) встроены напрямую в единый torsher.js (v0.99.134, без RU_EXT и eval)
+  // Все сетевые модули (05b, 06b, 06d, 06e) встроены напрямую в единый t.js (v0.99.134, без RU_EXT и eval)
 
   function looksLikeDirectServerUrl(s) {
     var str = String(s || '').trim();
@@ -18876,7 +19076,7 @@
           } else if (a.action === 'open_traffic_light' && typeof openSystemTrafficLightModal === 'function') {
             openSystemTrafficLightModal(function () { backToController('content'); });
           } else if (a.action === 'open_settings') {
-            openTorsherSettingsPanel(PLUGIN_ID);
+            openTorShareSettingsPanel(PLUGIN_ID);
           } else if (a.action === 'manage_profiles') {
             openManageProfilesMenu();
           } else if (a.action === 'add') {
@@ -18929,7 +19129,7 @@
       if (!$body.length) return;
       var on = isBest12mEnabled();
       var activeAct = getActiveAct();
-      var isTorsherScreen = !!(
+      var isTorShareScreen = !!(
         (!activeAct || activeAct.component === 'main') && currentMode !== 'standard'
       ) || !!(
         activeAct && activeAct.source === PLUGIN_ID && !isPersonalListGrid(activeAct)
@@ -18941,7 +19141,7 @@
       updateHeaderCategoryGearIcon(activeMode && activeMode !== 'standard' ? activeMode : undefined);
 
       var $existing = $body.children('.ru-best12m-banner');
-      if (!on || !isTorsherScreen) {
+      if (!on || !isTorShareScreen) {
         if ($existing.length) $existing.remove();
         return;
       }
@@ -18973,12 +19173,12 @@
       var $btn = $('.head__actions .ru-head-cfg');
       if (!$btn.length) return;
       var activeAct = getActiveAct();
-      var isTorsherScreen = !!(
+      var isTorShareScreen = !!(
         (!activeAct || activeAct.component === 'main') && currentMode !== 'standard'
       ) || !!(
         activeAct && activeAct.source === PLUGIN_ID && !isPersonalListGrid(activeAct)
       );
-      var mode = forceMode !== undefined ? forceMode : (isTorsherScreen ? ((activeAct && activeAct.ru_mode) || currentMode) : '');
+      var mode = forceMode !== undefined ? forceMode : (isTorShareScreen ? ((activeAct && activeAct.ru_mode) || currentMode) : '');
       var show = !!(mode && mode !== 'standard' && !(typeof isActiveProfileKids === 'function' && isActiveProfileKids()));
       if (show) {
         $btn.removeClass('ru-head-cfg--hidden ru-head-three-dots');
@@ -19350,8 +19550,8 @@
         var now = Date.now();
         if (now - lastTap < 320) return;
         lastTap = now;
-        if (typeof openTorsherExitModal === 'function') {
-          openTorsherExitModal('head');
+        if (typeof openTorShareExitModal === 'function') {
+          openTorShareExitModal('head');
         } else if (typeof exitLampaAppSafe === 'function') {
           exitLampaAppSafe();
         }
@@ -19365,16 +19565,8 @@
 
   // Единый порядок кнопок верхней панели:
   // Поиск · 12 мес · (Друзья) · Витрина · Настройки · Справка · Качество (4K/1080p/...) · Профиль+Светофор · Выход
-  var HEADER_ACTION_ORDER = [
-    '.open--search',
-    '.ru-head-best12m',
-    '.ru-head-friends',
-    '.ru-head-cfg',
-    '.open--settings',
-    '.ru-head-help',
-    '.ru-head-travel',
-    '.ru-head-account',
-    '.ru-head-exit'
+  var HEADER_ACTION_ORDER = (typeof _TCI !== 'undefined' && _TCI.HEADER_ACTION_ORDER) ? _TCI.HEADER_ACTION_ORDER : [
+    '.open--search', '.ru-head-best12m', '.ru-head-friends', '.ru-head-cfg', '.open--settings', '.ru-head-help', '.ru-head-travel', '.ru-head-account', '.ru-head-exit'
   ];
 
   var headerReorderBusy = false;
@@ -20753,15 +20945,7 @@
 
   // --- Публичные парсеры (без сервера): меню, проверка доступности, авто-резерв, Play → торренты ---
 
-  var PUBLIC_PARSERS = [
-    { id: 'lampa_app', name: 'Lampa.app', url: 'lampa.app', key: '', protocol: 'https' },
-    { id: 'jacred_xyz', name: 'JacRed.xyz', url: 'jacred.xyz', key: '', protocol: 'https' },
-    { id: 'jacred_ru', name: 'Jac-Red.ru', url: 'jac-red.ru', key: '', protocol: 'https' },
-    { id: 'jacred_pro', name: 'JacRed.pro', url: 'jacred.pro', key: '', protocol: 'https' },
-    { id: 'jacred_viewbox', name: 'JacRed Viewbox', url: 'jacred.viewbox.dev', key: 'viewbox', protocol: 'https' },
-    { id: 'jr_maxvol', name: 'JR Maxvol', url: 'jr.maxvol.pro', key: '', protocol: 'https' },
-    { id: 'altjacred', name: 'AltJacRed', url: 'altjacred.duckdns.org', key: '', protocol: 'https' }
-  ];
+  var PUBLIC_PARSERS = (typeof _TCI !== 'undefined' && _TCI.PUBLIC_PARSERS) ? _TCI.PUBLIC_PARSERS : [];
 
   var parserHealthMap = {};
   var PARSER_HEALTH_CACHE_KEY = PLUGIN_ID + '_parser_health_cache';
@@ -21249,7 +21433,7 @@
     step(0);
   }
 
-  // === ВЫНЕСЕННЫЙ СЕТЕВОЙ МОДУЛЬ: ОБЛАЧНЫЙ TORRSERVER + РЕЕСТР УСТРОЙСТВ (torsher-net.js) ===
+  // === ВЫНЕСЕННЫЙ СЕТЕВОЙ МОДУЛЬ: ОБЛАЧНЫЙ TORRSERVER + РЕЕСТР УСТРОЙСТВ (torshare-net.js) ===
   function readLocalTorrServerConfig() {
     try {
       return {
@@ -24694,7 +24878,7 @@
     } catch (e) {}
   }
 
-  function applyTorsherVisualPrefs() {
+  function applyTorShareVisualPrefs() {
     try {
       if (typeof window.$ !== 'function') return;
       $('body').toggleClass('ru-gold-theme', getBool('gold_accent', true));
@@ -24719,41 +24903,41 @@
     );
   }
 
-  var torsherSplashRunning = false;
-  var torsherSplashFinished = false;
-  var torsherSplashWaiters = [];
+  var torshareSplashRunning = false;
+  var torshareSplashFinished = false;
+  var torshareSplashWaiters = [];
 
-  function notifyTorsherSplashReady() {
-    if (torsherSplashFinished) return;
-    torsherSplashFinished = true;
-    torsherSplashRunning = false;
-    var q = torsherSplashWaiters.slice();
-    torsherSplashWaiters = [];
+  function notifyTorShareSplashReady() {
+    if (torshareSplashFinished) return;
+    torshareSplashFinished = true;
+    torshareSplashRunning = false;
+    var q = torshareSplashWaiters.slice();
+    torshareSplashWaiters = [];
     for (var i = 0; i < q.length; i++) {
       try { q[i](); } catch (eCb) {}
     }
   }
 
-  function whenTorsherSplashReady(cb) {
+  function whenTorShareSplashReady(cb) {
     if (typeof cb !== 'function') return;
-    if (torsherSplashFinished || !torsherSplashRunning) {
+    if (torshareSplashFinished || !torshareSplashRunning) {
       cb();
       return;
     }
-    torsherSplashWaiters.push(cb);
+    torshareSplashWaiters.push(cb);
   }
 
-  function playTorsherStartupAnimation() {
+  function playTorShareStartupAnimation() {
     try {
       if (splashPlayedOnce) return;
       splashPlayedOnce = true;
-      if (isLiteMode()) { notifyTorsherSplashReady(); return; }
+      if (isLiteMode()) { notifyTorShareSplashReady(); return; }
       var mode = getSplashAnimMode();
-      if (mode === 'off') { notifyTorsherSplashReady(); return; }
-      if (typeof window.$ !== 'function') { notifyTorsherSplashReady(); return; }
+      if (mode === 'off') { notifyTorShareSplashReady(); return; }
+      if (typeof window.$ !== 'function') { notifyTorShareSplashReady(); return; }
 
       if (mode === 'icon') {
-        notifyTorsherSplashReady();
+        notifyTorShareSplashReady();
         setTimeout(function () {
           var $ico = $('.head__actions .ru-head-account');
           if ($ico.length) {
@@ -24764,15 +24948,15 @@
         return;
       }
 
-      if ($('#ru-torsher-splash').length) return;
-      torsherSplashRunning = true;
+      if ($('#ru-torshare-splash').length) return;
+      torshareSplashRunning = true;
       var snap = (typeof captureLampaWelcomeGeometry === 'function') ? captureLampaWelcomeGeometry() : null;
 
       var liveHeadSvg = (!snap || !snap.svgHtml) && typeof document !== 'undefined' && document.querySelector
         ? document.querySelector('.head__logo-icon svg, .head__logo svg')
         : null;
       var lampaSvgHtml = (snap && snap.svgHtml) ? snap.svgHtml : (liveHeadSvg ? liveHeadSvg.outerHTML : getLampaLogoSvgMarkup());
-      var torsherSvg =
+      var torshareSvg =
         '<svg class="ru-splash-svg" viewBox="0 0 160 200" fill="none" xmlns="http://www.w3.org/2000/svg">' +
           '<defs>' +
             '<radialGradient id="ruSpLightCone" cx="50%" cy="0%" r="100%">' +
@@ -24796,10 +24980,10 @@
         '</svg>';
 
       var $ov = $(
-        '<div id="ru-torsher-splash" class="ru-splash-overlay">' +
+        '<div id="ru-torshare-splash" class="ru-splash-overlay">' +
           '<div class="ru-splash-stage">' +
             '<div class="ru-sp-lampa-logo">' + lampaSvgHtml + '</div>' +
-            torsherSvg +
+            torshareSvg +
           '</div>' +
           '<div class="ru-splash-brand">' +
             '<div class="ru-splash-title">TORSHARE</div>' +
@@ -24817,8 +25001,8 @@
         dismissed = true;
         try { $(document).off('keydown.ruSplash'); } catch (eSpOff) {}
         // Монтируем «Кто смотрит?» или мастер настройки СРАЗУ под заставкой Торшера,
-        // чтобы при затухании #ru-torsher-splash не было ни кадра проскакивания главной страницы
-        notifyTorsherSplashReady();
+        // чтобы при затухании #ru-torshare-splash не было ни кадра проскакивания главной страницы
+        notifyTorShareSplashReady();
         $ov.addClass('is-hiding');
         setTimeout(function () {
           try { $ov.remove(); } catch (e) {}
@@ -24888,8 +25072,8 @@
 
       setTimeout(dismiss, 2350);
     } catch (e) {
-      logWarn('playTorsherStartupAnimation', e);
-      notifyTorsherSplashReady();
+      logWarn('playTorShareStartupAnimation', e);
+      notifyTorShareSplashReady();
     }
   }
 
@@ -25468,7 +25652,7 @@
             backToController('content');
             reloadMain(m, false);
           } else if (a.action === 'open_settings') {
-            openTorsherSettingsPanel(PLUGIN_ID);
+            openTorShareSettingsPanel(PLUGIN_ID);
           }
         },
         onBack: function () {
@@ -26832,7 +27016,7 @@
         if (tok.indexOf('tdt_') === 0) {
           xhr.setRequestHeader('Authorization', 'Bearer ' + tok);
         } else {
-          xhr.setRequestHeader('X-Torsher-Key', tok);
+          xhr.setRequestHeader('X-TorShare-Key', tok);
         }
       }
       if (bodyObj !== null && bodyObj !== undefined) {
@@ -27156,7 +27340,7 @@
         if (st.me.kidsAvatar && acc.kidsAvatar !== st.me.kidsAvatar) metaPatch.kidsAvatar = st.me.kidsAvatar;
         if (st.me.kidsColor && acc.kidsColor !== st.me.kidsColor) metaPatch.kidsColor = st.me.kidsColor;
         if (st.me.color && /^#[0-9a-fA-F]{6}$/.test(st.me.color) && !acc.isKids && acc.color !== st.me.color) metaPatch.color = st.me.color;
-        if (st.me.avatar && /^[a-z0-9_]{2,32}(:glasses)?$/.test(st.me.avatar) && !acc.isKids && (acc.avatar || 'torsher') !== st.me.avatar) metaPatch.avatar = st.me.avatar;
+        if (st.me.avatar && /^[a-z0-9_]{2,32}(:glasses)?$/.test(st.me.avatar) && !acc.isKids && (acc.avatar || 'torshare') !== st.me.avatar) metaPatch.avatar = st.me.avatar;
         if (typeof st.me.pinHash === 'string' && acc.pinHash !== st.me.pinHash) metaPatch.pinHash = st.me.pinHash;
         if (Object.keys(metaPatch).length) {
           updateAccountRecord(acc.id, metaPatch);
@@ -28575,7 +28759,7 @@
   function hashPinForAccount(pinStr, salt) {
     var clean = String(pinStr || '').replace(/\D+/g, '').slice(0, 4);
     if (clean.length !== 4) return '';
-    var s = String(salt || 'torsher_pin_v1');
+    var s = String(salt || 'torshare_pin_v1');
     return 'p1:' + s + ':' + sha256HexLocal(s + ':' + clean);
   }
 
@@ -29186,7 +29370,7 @@
       name: a.name,
       isKids: !!a.isKids,
       kidsAge: a.kidsAge || '7_12',
-      avatar: a.avatar || 'torsher',
+      avatar: a.avatar || 'torshare',
       kidsAvatar: a.kidsAvatar || 'cat',
       kidsColor: a.kidsColor || '#f59e0b',
       pinHash: a.pinHash || ''
@@ -29349,7 +29533,7 @@
       var hasPin = isAccountProtectedByPin(acc);
       var avHtml = isKids
         ? getKidsAvatarSvg(acc.kidsAvatar || 'cat', acc.kidsColor || '#f59e0b', false, j)
-        : ('<div class="ru-picker-adult-ico" style="color:' + escapeHtmlSimple(acc.color || '#f5c518') + '">' + (typeof getAdultAvatarSvg === 'function' ? getAdultAvatarSvg(acc.avatar || 'torsher', acc.color || '#f5c518', false) : getTorsherAccountIconSvg(acc.color || '#f5c518')) + '</div>');
+        : ('<div class="ru-picker-adult-ico" style="color:' + escapeHtmlSimple(acc.color || '#f5c518') + '">' + (typeof getAdultAvatarSvg === 'function' ? getAdultAvatarSvg(acc.avatar || 'torshare', acc.color || '#f5c518', false) : getTorShareAccountIconSvg(acc.color || '#f5c518')) + '</div>');
       var badge = isKids
         ? '<div class="ru-picker-badge ru-picker-badge--kids">🧸 Детский</div>'
         : (hasPin ? '<div class="ru-picker-badge ru-picker-badge--pin">🔒 PIN</div>' : '');
@@ -31729,7 +31913,7 @@
     return false;
   }
 
-  function openTorsherHelpOverlay(explicitSection) {
+  function openTorShareHelpOverlay(explicitSection) {
     try {
       if (typeof window.$ !== 'function') return;
       var baseUrl = getConfiguredHelpBaseUrl();
@@ -31812,7 +31996,7 @@
         try {
           var fr = $iframe[0];
           if (fr && fr.contentWindow) {
-            fr.contentWindow.postMessage({ type: 'torsher_scroll', delta: deltaY }, '*');
+            fr.contentWindow.postMessage({ type: 'torshare_scroll', delta: deltaY }, '*');
           }
         } catch (eSc) {}
       }
@@ -31820,7 +32004,7 @@
       onHelpMessage = function (ev) {
         try {
           var d = ev && ev.data;
-          if (d && d.type === 'torsher_open_ext' && d.url) {
+          if (d && (d.type === 'torshare_open_ext' || d.type === 'torsher_open_ext') && d.url) {
             openExternalBrowserUrl(d.url);
           }
         } catch (ePm) {}
@@ -31848,7 +32032,7 @@
         Lampa.Controller.toggle('ru_help_overlay');
       }
     } catch (e) {
-      logWarn('openTorsherHelpOverlay', e);
+      logWarn('openTorShareHelpOverlay', e);
     }
   }
 
@@ -31898,7 +32082,7 @@
         var now = Date.now();
         if (now - lastTap < 320) return;
         lastTap = now;
-        openTorsherHelpOverlay();
+        openTorShareHelpOverlay();
       });
       $actions.append($btn);
       if (typeof reorderHeaderActions === 'function') reorderHeaderActions($actions);
@@ -31923,7 +32107,7 @@
 
     var curParsed = isKids
       ? { baseId: acc.kidsAvatar || 'cat', glasses: false }
-      : (typeof parseAdultAvatarId === 'function' ? parseAdultAvatarId(acc.avatar || 'torsher') : { baseId: 'torsher', glasses: false });
+      : (typeof parseAdultAvatarId === 'function' ? parseAdultAvatarId(acc.avatar || 'torshare') : { baseId: 'torshare', glasses: false });
 
     var activeGroup = groups[0] ? groups[0].id : 'pets';
     for (var gi = 0; gi < allItems.length; gi++) {
@@ -31979,7 +32163,7 @@
     function renderItemSvg(item, isMini) {
       if (isKids) return getKidsAvatarSvg(item.id, accentColor, !!isMini, 1);
       var idStr = (glassesOn && item.supportsGlasses) ? (item.id + ':glasses') : item.id;
-      return (typeof getAdultAvatarSvg === 'function') ? getAdultAvatarSvg(idStr, accentColor, !!isMini) : getTorsherAccountIconSvg(accentColor);
+      return (typeof getAdultAvatarSvg === 'function') ? getAdultAvatarSvg(idStr, accentColor, !!isMini) : getTorShareAccountIconSvg(accentColor);
     }
     function getFullValue(item) {
       if (isKids) return item.id;
@@ -32237,7 +32421,7 @@
             token: aTok,
             isKids: !!a.isKids,
             kidsAge: a.kidsAge || '0_6',
-            avatar: a.avatar || 'torsher',
+            avatar: a.avatar || 'torshare',
             kidsAvatar: a.kidsAvatar || 'cat',
             kidsColor: a.kidsColor || ''
           });
@@ -32928,8 +33112,8 @@
     }
   }
 
-  var activeTorsherSettingsSub = '';
-  var torsherSettingsVisited = false;
+  var activeTorShareSettingsSub = '';
+  var torshareSettingsVisited = false;
 
 
   // --- Вариант 3А + П1 (v0.99.22): 5 разделов Торшера наверху + TorrServer + Расширения + нативный экран «Прочее» ---
@@ -33310,13 +33494,13 @@
     } catch (eSimp) {}
   }
 
-  function installTorsherSettingsBackGuard() {
+  function installTorShareSettingsBackGuard() {
     try {
       if (window.Lampa && Lampa.Controller && typeof Lampa.Controller.back === 'function') {
         wrapLampaApi(Lampa.Controller, 'back', 'controller_settings_back_guard', function (origCtrlBack) {
           return function () {
             try {
-              if (activeTorsherSettingsSub) {
+              if (activeTorShareSettingsSub) {
                 var ctrlEn = (window.Lampa && Lampa.Controller && typeof Lampa.Controller.enabled === 'function') ? Lampa.Controller.enabled() : null;
                 var ctrlName = ctrlEn && ctrlEn.name ? String(ctrlEn.name) : '';
                 // Если открыт Select/Modal/Input поверх подменю — пусть Back сначала закроет его
@@ -33325,11 +33509,11 @@
                 }
                 var isSettingsOpen = typeof window.$ === 'function' ? ($('.settings').length > 0 && !$('.settings').hasClass('hide')) : true;
                 if (isSettingsOpen && window.Lampa && Lampa.Settings && typeof Lampa.Settings.create === 'function') {
-                  activeTorsherSettingsSub = '';
+                  activeTorShareSettingsSub = '';
                   Lampa.Settings.create(PLUGIN_ID);
                   return;
                 }
-                activeTorsherSettingsSub = '';
+                activeTorShareSettingsSub = '';
               }
             } catch (e) {
               logSilentError('settings:back_guard', e);
@@ -33339,20 +33523,20 @@
         }, { _ruSettingsGuarded: true });
       }
     } catch (e) {
-      logWarn('installTorsherSettingsBackGuard', e);
+      logWarn('installTorShareSettingsBackGuard', e);
     }
   }
 
   function openSettingsSubmenu(subId) {
     try {
       installRightSettingsMenuSimplifier({ skipImmediate: isHotInstall });
-      torsherSettingsVisited = true;
-      activeTorsherSettingsSub = '';
+      torshareSettingsVisited = true;
+      activeTorShareSettingsSub = '';
       if (window.Lampa && Lampa.Settings && typeof Lampa.Settings.create === 'function') {
         Lampa.Settings.create(subId);
       }
     } catch (e) {
-      activeTorsherSettingsSub = '';
+      activeTorShareSettingsSub = '';
       logWarn('openSettingsSubmenu:' + subId, e);
     }
   }
@@ -33471,7 +33655,7 @@
       Lampa.SettingsApi.addComponent({
         component: PLUGIN_ID,
         name: 'TorShare',
-        icon: getTorsherLampIconSvg('#f5c518')
+        icon: getTorShareLampIconSvg('#f5c518')
       });
 
       // Вариант 3А: 5 разделов Торшера вынесены на верхний уровень правого меню Настройки с собственными иконками
@@ -33479,7 +33663,7 @@
         {
           id: COMP_UI,
           name: 'Главная и интерфейс',
-          icon: getTorsherLampIconSvg('#f5c518')
+          icon: getTorShareLampIconSvg('#f5c518')
         },
         {
           id: COMP_TORRENTS,
@@ -33759,9 +33943,9 @@
           });
         }
       );
-      addSettingsTrigger(COMP_UI, 'gold_accent', 'Золотой стиль TorShare', 'Золотистые акценты иконки, прогресс-баров и активных элементов', true, applyTorsherVisualPrefs);
-      addSettingsTrigger(COMP_UI, 'hide_head_dots', 'Скрыть 3-точечный индикатор в шапке', 'Убирает узкую вертикальную иконку из 3 точек рядом с иконкой TorShare', true, applyTorsherVisualPrefs);
-      addSettingsTrigger(COMP_UI, 'strict_clean_header', 'Чистая верхняя панель (скрывать чужие кнопки)', 'Скрывает рекламные, праздничные и сторонние кнопки Lampa в шапке, оставляя только Поиск, Настройки и кнопки TorShare', true, applyTorsherVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'gold_accent', 'Золотой стиль TorShare', 'Золотистые акценты иконки, прогресс-баров и активных элементов', true, applyTorShareVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'hide_head_dots', 'Скрыть 3-точечный индикатор в шапке', 'Убирает узкую вертикальную иконку из 3 точек рядом с иконкой TorShare', true, applyTorShareVisualPrefs);
+      addSettingsTrigger(COMP_UI, 'strict_clean_header', 'Чистая верхняя панель (скрывать чужие кнопки)', 'Скрывает рекламные, праздничные и сторонние кнопки Lampa в шапке, оставляя только Поиск, Настройки и кнопки TorShare', true, applyTorShareVisualPrefs);
       addSettingsTrigger(COMP_UI, 'lite_mode', 'Режим слабого устройства (Android TV)', 'Отключает заставку, фоновый опрос и облегчает ряды (локально для устройства)', false, markDirty);
       addSettingsButton(COMP_UI, 'combo_hub_btn', '🧩 Конструктор: Моя комбинация', 'Пресеты, выбор рядов, порядок и сброс — всё в одном меню', openComboHubMenu);
 
@@ -33937,12 +34121,12 @@
       loadDiagLogFromStorage();
       installGlobalErrorCapture();
       injectStyles();
-      applyTorsherVisualPrefs();
+      applyTorShareVisualPrefs();
       var isHotInstall = (typeof isLampaExtensionsOrSettingsOpen === 'function' && isLampaExtensionsOrSettingsOpen());
       if (isHotInstall) {
-        if (typeof notifyTorsherSplashReady === 'function') notifyTorsherSplashReady();
+        if (typeof notifyTorShareSplashReady === 'function') notifyTorShareSplashReady();
       } else {
-        playTorsherStartupAnimation();
+        playTorShareStartupAnimation();
       }
       repairStoredCardLists();
       cleanupOrphanedTvFileViewHashes();
@@ -33966,8 +34150,8 @@
       setTimeout(function () { addLeftMenuButtons(); if (typeof installLeftMenuExitInterceptor === 'function') installLeftMenuExitInterceptor(); }, 1600);
       setTimeout(function () { if (typeof runServerBootstrap === 'function') runServerBootstrap(); }, 2600);
       setTimeout(function () { if (typeof scheduleWatchingQualityPrefetch === 'function') scheduleWatchingQualityPrefetch(); }, 3200);
-      setTimeout(function () { injectHeaderAccountButton(); if (typeof injectHeaderFriendsButton === 'function') injectHeaderFriendsButton(); applyTorsherVisualPrefs(); }, 600);
-      setTimeout(function () { injectHeaderAccountButton(); if (typeof injectHeaderFriendsButton === 'function') injectHeaderFriendsButton(); applyTorsherVisualPrefs(); }, 1800);
+      setTimeout(function () { injectHeaderAccountButton(); if (typeof injectHeaderFriendsButton === 'function') injectHeaderFriendsButton(); applyTorShareVisualPrefs(); }, 600);
+      setTimeout(function () { injectHeaderAccountButton(); if (typeof injectHeaderFriendsButton === 'function') injectHeaderFriendsButton(); applyTorShareVisualPrefs(); }, 1800);
       setTimeout(function () { if (typeof refreshFriendsAndRecs === 'function') refreshFriendsAndRecs({ allowPopup: true }); if (typeof isSocialConfigured === 'function' && !isSocialConfigured() && typeof maybeShowStartupRecsPopup === 'function') maybeShowStartupRecsPopup(); }, 2600);
       setTimeout(function () { if (typeof linkDeviceAccountsOnServer === 'function' && getAccountsList().length >= 2) linkDeviceAccountsOnServer(); if (typeof syncLinkedProfilesToServer === 'function' && getAccountsList().length >= 2) syncLinkedProfilesToServer(); }, 4500);
       setTimeout(function () { tagThreeDotHeaderIndicator(); syncMainHeaderTitle(); }, 1200);
@@ -34002,7 +34186,7 @@
           }
         }
       } catch (ePlBoot) {}
-      installTorsherSettingsBackGuard();
+      installTorShareSettingsBackGuard();
       installRightSettingsMenuSimplifier();
       if (typeof installExitModalProfileSwitcher === 'function') installExitModalProfileSwitcher();
       function scheduleIdleWhenNotTouching(fn, delayMs) {
@@ -34064,8 +34248,8 @@
       function runStartupUiFlow() {
         var accs = getAccountsList();
         var runAfterSplash = function (fn) {
-          if (typeof whenTorsherSplashReady === 'function') {
-            whenTorsherSplashReady(fn);
+          if (typeof whenTorShareSplashReady === 'function') {
+            whenTorShareSplashReady(fn);
           } else {
             setTimeout(fn, 1100);
           }
@@ -34095,7 +34279,7 @@
           } else {
             if (isKidsBoot) currentMode = 'kids_home';
             if (isKidsBoot || sm !== 'standard') {
-              // Запускаем серию проверок ПОСЛЕ начала закрытия заставки #ru-torsher-splash
+              // Запускаем серию проверок ПОСЛЕ начала закрытия заставки #ru-torshare-splash
               runAfterSplash(function () {
                 scheduleEnsureCustomMainRetries({ initialDelayMs: 180 });
               });
@@ -34154,7 +34338,7 @@
         if (e.type === 'ready') init();
       });
     }
-    // Страховочный watchdog запуска на Android TV: если torsher.js догрузился уже после события app:ready
+    // Страховочный watchdog запуска на Android TV: если t.js догрузился уже после события app:ready
     if (!initialized) {
       var bootPolls = 0;
       var bootPollTimer = setInterval(function () {
