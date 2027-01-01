@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.178';
+  var PLUGIN_VER = 'v0.99.179';
   var PLUGIN_VER_STR = '0.99.177';
-  var PLUGIN_VER_NUM = 10064;
+  var PLUGIN_VER_NUM = 10065;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -2208,6 +2208,7 @@
         auto_fallback_action: 'card',
         items: [
           { action: 'torrent', title: 'Открыть торрент', title_tv: 'Продолжить серию', subtitle: 'Перейти к сохранённой раздаче', when: ['has_torrent'], selected: true },
+          { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон/серию и очистить старый прогресс', when: ['is_tv'] },
           { action: 'torrent_list', title: 'Список серий торрента', subtitle: 'Открыть список файлов без автозапуска серии', when: ['has_torrent', 'is_tv'] },
           { action: 'card', title: 'Открыть карточку фильма', subtitle: 'Описание, сезоны и раздачи', when: ['!has_torrent'], selected: true },
           { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и скачать', subtitle_has_torrent: 'Скачать сохранённую раздачу в торрент-клиент', exclude_platforms: ['switch'] },
@@ -2222,6 +2223,7 @@
         items: [
           { action: 'best_torrent', title: '▶ Лучший торрент (Play)', subtitle: 'Автоподбор лучшей раздачи по настройкам устройства', selected: true },
           { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и открыть в торрент-клиенте', exclude_platforms: ['switch'] },
+          { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон/серию и перезаписать прогресс', when: ['is_tv'] },
           { action: 'search_torrents', title: 'Искать торренты', subtitle: 'Открыть весь список раздач вручную' },
           { action: 'card', title: 'Открыть карточку фильма', subtitle: 'Описание, сезоны и раздачи' },
           { action: 'toggle_watching', title: 'Добавить в «Смотрю сейчас»', title_active: 'Убрать из «Смотрю сейчас»', subtitle: 'Перенести на верхнюю полку', subtitle_active: 'Убрать с верхней полки', state_key: 'is_watching' },
@@ -2233,6 +2235,7 @@
         auto_action: 'search_torrents',
         items: [
           { action: 'open_card', title: '🎬 Открыть карточку фильма', when: ['is_personal_top_or_watching'] },
+          { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон и серию для просмотра', when: ['is_tv'] },
           { action: 'search_torrents', title: 'Искать торренты', selected: true },
           { action: 'download_torrent', title: '⬇ Скачать торрент', exclude_platforms: ['switch'] },
           { action: 'toggle_favorite', title: 'Добавить в «Избранное»', title_active: 'Убрать из «Избранного»', state_key: 'is_favorite', when: ['has_id'] },
@@ -2780,9 +2783,21 @@
     });
   }
 
+  var QUICK_PICK_PALETTES = {
+    gold:    { bg: '#261e07', border: '#facc15', badge_bg: '#facc15', badge_fg: '#111827', accent: '#fde047' },
+    green:   { bg: '#072214', border: '#22c55e', badge_bg: '#22c55e', badge_fg: '#052e16', accent: '#4ade80' },
+    purple:  { bg: '#1d1035', border: '#a855f7', badge_bg: '#a855f7', badge_fg: '#ffffff', accent: '#c084fc' },
+    magenta: { bg: '#2c0b22', border: '#ec4899', badge_bg: '#ec4899', badge_fg: '#ffffff', accent: '#f472b6' },
+    blue:    { bg: '#0b1d36', border: '#38bdf8', badge_bg: '#38bdf8', badge_fg: '#082f49', accent: '#7dd3fc' },
+    teal:    { bg: '#062626', border: '#14b8a6', badge_bg: '#14b8a6', badge_fg: '#042f2e', accent: '#2dd4bf' },
+    orange:  { bg: '#2b1407', border: '#f97316', badge_bg: '#f97316', badge_fg: '#ffffff', accent: '#fb923c' },
+    cyan:    { bg: '#0b1d36', border: '#38bdf8', badge_bg: '#38bdf8', badge_fg: '#082f49', accent: '#7dd3fc' }
+  };
+
   function buildQuickPicksHeadless(sortedTorrents, opts) {
     if (!Array.isArray(sortedTorrents) || !sortedTorrents.length) return [];
     opts = opts || {};
+    var maxPicks = Math.max(1, Math.min(7, Number(opts.max_picks) || 7));
     var picks = [];
     var usedIdx = {};
 
@@ -2801,90 +2816,122 @@
       return v || '';
     }
 
-    function inferPickTone(idxInPicks, badgeStr, labelStr) {
-      if (idxInPicks === 0) return 'gold';
-      var b = String(badgeStr || '');
-      var l = String(labelStr || '');
-      if (l.indexOf('сид') !== -1 || b.indexOf('сид') !== -1) return 'green';
-      if (b.indexOf('4K') !== -1 || b.indexOf('2160') !== -1) return 'purple';
-      if (b.indexOf('720') !== -1 || b.indexOf('480') !== -1 || b.indexOf('SD') !== -1) return 'teal';
-      return 'cyan';
+    function detectSourceTag(titleStr) {
+      var tl = String(titleStr || '').toLowerCase();
+      if (/\b(remux|bdremux)\b/i.test(tl)) return 'REMUX';
+      if (/\bweb-?dl\b/i.test(tl)) return 'WEB-DL';
+      if (/\bweb-?rip\b/i.test(tl)) return 'WEBRip';
+      if (/\b(bluray|blu-?ray)\b/i.test(tl)) return 'Blu-Ray';
+      if (/\bbdrip\b/i.test(tl)) return 'BDRip';
+      if (/\bhdrip\b/i.test(tl)) return 'HDRip';
+      if (/\bdvdrip\b/i.test(tl)) return 'DVDRip';
+      return '';
     }
 
-    function pushPick(t, badge, label, explicitTone) {
-      if (!t || usedIdx[t.idx]) return false;
+    function buildSeasonBar(t) {
+      var rawTitle = String(t.title || t.Title || '');
+      var ep = parseTorrentEpisodeInfo(rawTitle);
+      var sInfo = parseSeasonNumberFromTitle(rawTitle);
+      var hasSeason = sInfo.season > 0 || sInfo.isMultiSeason || ep.hasEpInfo || ep.isComplete;
+      if (!hasSeason) return null;
+      if (sInfo.isMultiSeason) {
+        return { title: 'ВСЕ СЕЗОНЫ', status: '★ ВСЕ СЕЗОНЫ', percent: 100, color: '#60a5fa' };
+      }
+      var title = 'СЕЗОН ' + (sInfo.season || 1);
+      if (ep.isSingleEp) {
+        var st1 = ep.epTotal > 0 ? ('Только ' + ep.singleEpNum + ' из ' + ep.epTotal) : ('Только ' + ep.singleEpNum + ' сер.');
+        return { title: title, status: st1, percent: 18, color: '#fb923c' };
+      }
+      if (ep.isComplete || !ep.hasEpInfo) {
+        var stFull = ep.epTotal > 0 ? ('✓ ПОЛНЫЙ · ' + ep.epTotal + ' сер.') : '✓ ПОЛНЫЙ';
+        return { title: title, status: stFull, percent: 100, color: '#4ade80' };
+      }
+      var pct = ep.epTotal > 0 ? Math.max(14, Math.min(94, Math.round((ep.epCount / Math.max(1, ep.epTotal)) * 100))) : (ep.isPartialTail ? 35 : 85);
+      var stPart = ep.epTotal > 0 ? ('◷ ' + ep.epFrom + '–' + ep.epTo + ' из ' + ep.epTotal + ' сер.') : ('◷ ' + ep.epFrom + '–' + ep.epTo + ' сер.');
+      return { title: title, status: stPart, percent: pct, color: '#facc15' };
+    }
+
+    function pushPick(t, topBadge, badge, label, toneKey) {
+      if (!t || usedIdx[t.idx] || picks.length >= maxPicks) return false;
       usedIdx[t.idx] = true;
-      var finalBadge = badge || t.quality_tag || 'AUTO';
+      var sd = Number(t.seeders !== undefined ? t.seeders : t.Seeders) || 0;
+      var szStr = formatSizeGb(t.size_bytes || t.Size || 0);
+      var v = firstVoice(t);
+      var srcTag = detectSourceTag(t.title || t.Title || '');
+      var hdrTag = t.is_dv ? (t.is_hdr ? 'DV · HDR' : 'DV') : (t.is_hdr ? 'HDR' : '');
+      var sourceParts = [];
+      if (hdrTag) sourceParts.push(hdrTag);
+      if (srcTag) sourceParts.push(srcTag);
+      if (v) sourceParts.push(v);
+      var tracker = String(t.tracker || t.Tracker || '').split(',')[0].trim();
+      var audioShort = (v && /дубляж/i.test(v)) ? 'ДУБЛЯЖ' : (v ? 'RUS' : '');
+      var footerParts = [];
+      if (audioShort) footerParts.push(audioShort);
+      if (tracker) footerParts.push(tracker);
+      var resLabel = t.quality_tag === '480p' ? 'SD' : (t.quality_tag || badge || 'AUTO');
+      var seedColor = sd >= 10 ? '#4ade80' : (sd > 0 ? '#facc15' : '#f87171');
+      var pal = QUICK_PICK_PALETTES[toneKey] || QUICK_PICK_PALETTES.cyan;
+
       picks.push({
         torrent_idx: t.idx,
-        badge: finalBadge,
+        badge: badge || t.quality_tag || 'AUTO',
         label: label,
         sublabel: fmtSub(t),
-        tone: explicitTone || inferPickTone(picks.length, finalBadge, label)
+        tone: toneKey || 'cyan',
+        top_badge: topBadge,
+        res_label: resLabel,
+        source_line: sourceParts.join(' · '),
+        season_bar: buildSeasonBar(t),
+        size_text: szStr,
+        seeders: sd,
+        seeders_text: '▲ ' + sd + ' сид.',
+        seeders_color: seedColor,
+        footer_text: footerParts.join(' · '),
+        palette: Object.assign({}, pal)
       });
       return true;
     }
 
-    // 1. Best overall
+    // 1. Лучший выбор
     var best = sortedTorrents[0];
     var bestVoice = firstVoice(best);
-    pushPick(best, best.quality_tag || 'AUTO', 'Оптимальный' + (bestVoice ? (' · ' + bestVoice) : ''));
+    pushPick(best, '★ ЛУЧШИЙ ВЫБОР', best.quality_tag || 'AUTO', 'Оптимальный' + (bestVoice ? (' · ' + bestVoice) : ''), 'gold');
 
-    // 2. Max seeders (if strictly higher seeders than best)
-    var bestSeeds = Number(best.seeders || 0);
+    // 2. Максимум сидов (если строго больше сидов, чем у лучшего)
+    var bestSeeds = Number(best.seeders || best.Seeders || 0);
     var maxSeedCand = null;
     for (var i = 1; i < sortedTorrents.length; i++) {
       var c = sortedTorrents[i];
       if (usedIdx[c.idx]) continue;
-      if (Number(c.seeders || 0) > bestSeeds && (!maxSeedCand || Number(c.seeders || 0) > Number(maxSeedCand.seeders || 0))) {
-        maxSeedCand = c;
-      }
+      var cSd = Number(c.seeders || c.Seeders || 0);
+      var mSd = maxSeedCand ? Number(maxSeedCand.seeders || maxSeedCand.Seeders || 0) : 0;
+      if (cSd > bestSeeds && (!maxSeedCand || cSd > mSd)) maxSeedCand = c;
     }
     if (maxSeedCand) {
       var mv = firstVoice(maxSeedCand);
-      pushPick(maxSeedCand, maxSeedCand.quality_tag || 'СИДЫ', 'Макс. сидов' + (mv ? (' · ' + mv) : ''));
+      pushPick(maxSeedCand, '🔥 МАКС. СИДОВ', maxSeedCand.quality_tag || 'СИДЫ', 'Макс. сидов' + (mv ? (' · ' + mv) : ''), 'green');
     }
 
-    // 3. 4K SDR or 4K HDR/DV if not already picked
-    var cand4kSdr = null;
-    var cand4kHdr = null;
-    var cand1080 = null;
-    var cand720 = null;
-    var candAltVoice = null;
+    // 3..7. 4K SDR, 4K HDR/DV, 1080p Средний, 720p, SD/480p
+    var cand4kSdr = null, cand4kHdr = null, cand1080 = null, cand720 = null, cand480 = null;
     for (var k = 1; k < sortedTorrents.length; k++) {
       var item = sortedTorrents[k];
       if (usedIdx[item.idx]) continue;
       var q = String(item.quality_tag || '');
       if (q === '4K' && !item.is_hdr && !item.is_dv && !cand4kSdr) cand4kSdr = item;
-      if (q === '4K' && (item.is_hdr || item.is_dv) && !cand4kHdr) cand4kHdr = item;
-      if (q === '1080p' && !cand1080) cand1080 = item;
-      if (q === '720p' && !cand720) cand720 = item;
-      var iv = firstVoice(item);
-      if (iv && bestVoice && iv.toLowerCase() !== bestVoice.toLowerCase() && !candAltVoice) candAltVoice = item;
+      else if (q === '4K' && (item.is_hdr || item.is_dv) && !cand4kHdr) cand4kHdr = item;
+      else if (q === '1080p' && !cand1080) cand1080 = item;
+      else if (q === '720p' && !cand720) cand720 = item;
+      else if ((q === '480p' || q === 'SD') && !cand480) cand480 = item;
     }
 
-    if (picks.length < 4 && cand4kSdr) {
-      var v4s = firstVoice(cand4kSdr);
-      pushPick(cand4kSdr, '4K SDR', '4K SDR' + (v4s ? (' · ' + v4s) : ''));
-    }
-    if (picks.length < 4 && cand4kHdr) {
-      var v4h = firstVoice(cand4kHdr);
-      pushPick(cand4kHdr, cand4kHdr.is_dv ? '4K DV' : '4K HDR', (cand4kHdr.is_dv ? '4K Dolby Vision' : '4K HDR') + (v4h ? (' · ' + v4h) : ''));
-    }
-    if (picks.length < 4 && cand1080) {
-      var v10 = firstVoice(cand1080);
-      pushPick(cand1080, '1080p', 'Full HD' + (v10 ? (' · ' + v10) : ''));
-    }
-    if (picks.length < 4 && candAltVoice) {
-      var va = firstVoice(candAltVoice);
-      pushPick(candAltVoice, candAltVoice.quality_tag || 'ОЗВУЧКА', 'Озвучка · ' + va);
-    }
-    if (picks.length < 4 && cand720) {
-      var v7 = firstVoice(cand720);
-      pushPick(cand720, '720p', 'Эконом 720p' + (v7 ? (' · ' + v7) : ''));
-    }
+    if (cand4kSdr) pushPick(cand4kSdr, '4K SDR', '4K SDR', '4K SDR' + (firstVoice(cand4kSdr) ? (' · ' + firstVoice(cand4kSdr)) : ''), 'purple');
+    if (cand4kHdr) pushPick(cand4kHdr, '4K HDR / DV', cand4kHdr.is_dv ? '4K DV' : '4K HDR', (cand4kHdr.is_dv ? '4K Dolby Vision' : '4K HDR') + (firstVoice(cand4kHdr) ? (' · ' + firstVoice(cand4kHdr)) : ''), 'magenta');
+    if (cand1080)  pushPick(cand1080,  '1080p СРЕДНИЙ', '1080p', 'Full HD' + (firstVoice(cand1080) ? (' · ' + firstVoice(cand1080)) : ''), 'blue');
+    if (cand720)   pushPick(cand720,   '720p', '720p', 'Эконом 720p' + (firstVoice(cand720) ? (' · ' + firstVoice(cand720)) : ''), 'teal');
+    if (cand480)   pushPick(cand480,   'SD / 480p', '480p', 'SD / 480p' + (firstVoice(cand480) ? (' · ' + firstVoice(cand480)) : ''), 'orange');
 
-    return picks.slice(0, 4);
+    return picks.slice(0, maxPicks);
   }
 
   function parseAgeRatingHeadless(tmdbDetail, isTv) {
@@ -3050,6 +3097,16 @@
     }
     checks.push('age_rating');
 
+    // 7. Extended SSOT specs (settings, design tokens, card display, buffering)
+    var setSch = getSettingsSchemaHeadless({ platform: 'switch' });
+    var dTok = getDesignTokensHeadless();
+    var cSpec = getCardDisplaySpecHeadless();
+    var bSpec = getBufferingSpecHeadless();
+    if (!setSch || !Array.isArray(setSch.sections) || setSch.sections.length < 4 || !dTok.colors || !cSpec.poster || !bSpec.watchdog) {
+      throw new Error('selfTest failed: ssot_specs');
+    }
+    checks.push('ssot_specs');
+
     return {
       ok: true,
       api_version: CORE_API_VERSION,
@@ -3167,7 +3224,15 @@
       },
       header: {
         strict_clean: true,
-        actions: actions
+        actions: actions,
+        quality_badge_colors: { home: '#facc15', travel: '#ef4444' },
+        traffic_light_colors: { ok: '#4ade80', syncing: '#facc15', error: '#ef4444', offline: '#64748b' },
+        clock_format: { time: 'HH:mm', show_date: true, locale: 'ru-RU' },
+        screen_visibility: {
+          home: ['search', 'best12m', 'friends', 'home_cfg', 'settings', 'help', 'quality', 'account', 'exit'],
+          card: ['search', 'best12m', 'friends', 'settings', 'help', 'quality', 'account', 'exit'],
+          kids: ['search', 'friends', 'settings', 'quality', 'account', 'exit']
+        }
       },
       sidebar: {
         kids_allowed_ids: kidsAllowedIds,
@@ -3237,6 +3302,247 @@
     };
   }
 
+  function getDesignTokensHeadless() {
+    return {
+      schema_version: 1,
+      colors: {
+        bg_primary: '#0b0e14',
+        bg_surface: '#141923',
+        bg_card: '#1a2232',
+        fg_primary: '#f8fafc',
+        fg_secondary: '#94a3b8',
+        fg_muted: '#64748b',
+        focus_ring: '#ffffff',
+        accent_gold: '#facc15',
+        accent_blue: '#38bdf8',
+        accent_green: '#4ade80',
+        accent_red: '#ef4444',
+        accent_orange: '#fb923c',
+        accent_purple: '#a855f7'
+      },
+      rating_thresholds: {
+        high_min: 7.0, high_color: '#4ade80',
+        mid_min: 5.5,  mid_color: '#facc15',
+        low_color: '#94a3b8'
+      },
+      seeders_thresholds: {
+        good_min: 10, good_color: '#4ade80',
+        warn_min: 1,  warn_color: '#facc15',
+        dead_color: '#f87171'
+      },
+      quick_pick_palettes: QUICK_PICK_PALETTES,
+      typography: {
+        tv_10foot_scale: { title_px: 38, section_px: 24, card_title_px: 18, badge_px: 14, body_px: 20 },
+        compact_scale:   { title_px: 24, section_px: 18, card_title_px: 14, badge_px: 11, body_px: 15 }
+      }
+    };
+  }
+
+  function getCardDisplaySpecHeadless() {
+    return {
+      schema_version: 1,
+      poster: {
+        aspect_ratio: '2:3',
+        tmdb_poster_size: 'w342',
+        tmdb_poster_hi_size: 'w500',
+        tmdb_backdrop_size: 'w1280',
+        tmdb_backdrop_hi_size: 'original',
+        border_radius_px: 12,
+        badges: {
+          top_left:  { kind: 'rating_tmdb', format: '0.0', show_when: 'vote_average > 0' },
+          top_right: { kind: 'age_or_new', priority: ['new_episode', 'age_rating'] },
+          bottom_left:  { kind: 'quality_or_type', show_on: ['watching'] },
+          bottom_right: { kind: 'progress_ep', format: 'С{s} · С{e}', show_on: ['watching'] },
+          bottom_bar:   { kind: 'progress_bar', height_px: 4, color: '#facc15' }
+        }
+      },
+      full_card: {
+        buttons_per_row: 6,
+        neutral_default_buttons: true,
+        buttons: [
+          { id: 'play',     icon: 'play',     title: 'Смотреть (Лучший торрент)', active_color: '#facc15' },
+          { id: 'torrents', icon: 'list',     title: 'Все торренты',              active_color: '#38bdf8' },
+          { id: 'download', icon: 'download', title: 'Скачать торрент',           active_color: '#38bdf8', exclude_platforms: ['switch'] },
+          { id: 'favorite', icon: 'star',     title: 'Избранное',                 active_color: '#facc15' },
+          { id: 'recommend',icon: 'send',     title: 'Рекомендовать другу',       active_color: '#38bdf8' },
+          { id: 'watching', icon: 'eye',      title: 'Смотрю сейчас',             active_color: '#38bdf8' },
+          { id: 'watched',  icon: 'check',    title: 'Просмотрено',               active_color: '#4ade80' },
+          { id: 'hide',     icon: 'trash',    title: 'Скрыть',                    active_color: '#ef4444' }
+        ]
+      }
+    };
+  }
+
+  function getBufferingSpecHeadless() {
+    return {
+      schema_version: 1,
+      fields: [
+        { id: 'title',       label: 'Название' },
+        { id: 'episode',     label: 'Сезон и серия', only_tv: true },
+        { id: 'quality_tag', label: 'Качество и озвучка' },
+        { id: 'speed_mbps',  label: 'Скорость загрузки (МБ/с)' },
+        { id: 'preload_pct', label: 'Буфер (% и МБ)' },
+        { id: 'peers',       label: 'Пиры (активные / всего)' }
+      ],
+      status_texts: {
+        connecting: 'Подключение к TorrServer…',
+        searching_peers: 'Поиск пиров…',
+        buffering: 'Буферизация…',
+        switching_fallback: 'Переключение на более быструю раздачу…',
+        ready: 'Запуск воспроизведения…'
+      },
+      watchdog: {
+        first_peer_timeout_sec: 12,
+        stall_timeout_sec: 18,
+        min_buffer_pct_to_play: 100,
+        auto_switch_fallback: true
+      },
+      player_hud: {
+        auto_mark_watched_percent: 90,
+        introdb_skip: {
+          enabled_default: true,
+          button_text: 'Пропустить заставку',
+          position: 'bottom_right',
+          auto_hide_sec: 12
+        }
+      }
+    };
+  }
+
+  function getSettingsSchemaHeadless(opts) {
+    opts = opts || {};
+    var platform = String(opts.platform || 'all').toLowerCase();
+    var sections = [
+      {
+        id: 'best_torrent',
+        title: 'Автоподбор лучшего торрента',
+        subtitle: 'Качество, битрейт и приоритет раздач на этом устройстве',
+        items: [
+          {
+            key: 'best_preset', type: 'select', title: 'Профиль устройства',
+            default: 'optimal_1080', scope: 'device',
+            options: BEST_TORRENT_PRESETS.map(function (p) { return { value: p.id, title: p.name, desc: p.desc }; })
+          },
+          {
+            key: 'best_priority_mode', type: 'select', title: 'Стратегия подбора (онлайн)',
+            default: 'seeders', scope: 'device',
+            options: [
+              { value: 'seeders', title: 'Приоритет раздачи (стабильность и сиды)' },
+              { value: 'quality', title: 'Приоритет качества (макс. битрейт)' }
+            ]
+          },
+          {
+            key: 'best_play_mode', type: 'select', title: 'Режим кнопки Play',
+            default: 'instant', scope: 'device',
+            options: [
+              { value: 'instant', title: 'Сразу запускать' },
+              { value: 'preview', title: 'Превью раздачи с таймером' }
+            ]
+          },
+          {
+            key: 'best_resolution', type: 'select', title: 'Разрешение',
+            default: '1080', scope: 'device',
+            options: [
+              { value: '2160', title: '4K (2160p)' },
+              { value: '1080', title: '1080p (Full HD)' },
+              { value: '720',  title: '720p (HD)' },
+              { value: '480',  title: 'SD / 480p' },
+              { value: 'any',  title: 'Любое' }
+            ]
+          },
+          {
+            key: 'best_max_bitrate', type: 'select', title: 'Битрейт',
+            default: -1, scope: 'device',
+            options: [
+              { value: -1,  title: 'Оптимальный (авто под разрешение)' },
+              { value: 0,   title: 'Максимальный (без лимита / REMUX)' },
+              { value: 25,  title: 'До 25 Мбит/с (4K)' },
+              { value: 12,  title: 'До 12 Мбит/с (1080p)' },
+              { value: 6,   title: 'До 6 Мбит/с (Эконом)' },
+              { value: 2.5, title: 'До 2.5 Мбит/с (SD / дорога)' }
+            ]
+          },
+          {
+            key: 'best_rus_audio', type: 'select', title: 'Русская аудиодорожка',
+            default: 'required', scope: 'device',
+            options: [
+              { value: 'required', title: 'Обязательно' },
+              { value: 'any',      title: 'Не важно' }
+            ]
+          },
+          {
+            key: 'best_dv_mode', type: 'select', title: 'Dolby Vision (DV)',
+            default: 'exclude', scope: 'device',
+            options: [
+              { value: 'exclude', title: 'Исключать' },
+              { value: 'any',     title: 'Разрешать' },
+              { value: 'prefer',  title: 'Приоритет DV' }
+            ]
+          },
+          {
+            key: 'best_hdr_mode', type: 'select', title: 'HDR',
+            default: 'any', scope: 'device',
+            options: [
+              { value: 'any',     title: 'Разрешать' },
+              { value: 'prefer',  title: 'Приоритет HDR' },
+              { value: 'exclude', title: 'Исключать' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 'playback',
+        title: 'Плеер и воспроизведение',
+        subtitle: 'Пропуск заставок, автопросмотр и таймеры',
+        items: [
+          { key: 'introdb_skip', type: 'toggle', title: 'Пропуск заставок (IntroDB)', default: true, scope: 'profile' },
+          { key: 'auto_mark_watched', type: 'toggle', title: 'Авто-отметка «Просмотрено» на 90%', default: true, scope: 'profile' },
+          { key: 'disable_all_timers', type: 'toggle', title: 'Отключить все таймеры автозапуска', default: true, scope: 'device' },
+          { key: 'external_player', type: 'select', title: 'Плеер воспроизведения', default: 'inner', scope: 'device', exclude_platforms: ['switch'] }
+        ]
+      },
+      {
+        id: 'interface',
+        title: 'Витрина и интерфейс',
+        subtitle: 'Главная страница, скрытие просмотренного и разделы',
+        items: [
+          { key: 'hide_watched', type: 'toggle', title: 'Скрывать просмотренное с главной', default: true, scope: 'profile' },
+          { key: 'hide_watching', type: 'toggle', title: 'Скрывать «Смотрю сейчас» из общих рядов', default: true, scope: 'profile' },
+          { key: 'hide_favorites', type: 'toggle', title: 'Скрывать «Избранное» из общих рядов', default: true, scope: 'profile' },
+          { key: 'split_east_asia', type: 'toggle', title: 'Разделить «Восток и Азия» в меню', default: false, scope: 'profile' }
+        ]
+      },
+      {
+        id: 'sync_server',
+        title: 'Аккаунт и TorShare Sync',
+        subtitle: 'Сервер синхронизации, TorrServer и профили',
+        items: [
+          { key: 'sync_server_url', type: 'action', title: 'Сервер TorShare Sync', default: '', scope: 'device' },
+          { key: 'cloud_torrserver', type: 'action', title: 'Облачный TorrServer', default: '', scope: 'account' },
+          { key: 'tv_code_login', type: 'action', title: 'Вход по 6-значному коду', default: '', scope: 'device' },
+          { key: 'manage_profiles', type: 'action', title: 'Управление профилями', default: '', scope: 'account' }
+        ]
+      }
+    ];
+
+    if (platform && platform !== 'all') {
+      sections = sections.map(function (sec) {
+        var filteredItems = sec.items.filter(function (it) {
+          if (Array.isArray(it.exclude_platforms) && it.exclude_platforms.indexOf(platform) !== -1) return false;
+          if (Array.isArray(it.only_platforms) && it.only_platforms.indexOf(platform) === -1) return false;
+          return true;
+        });
+        return Object.assign({}, sec, { items: filteredItems });
+      });
+    }
+
+    return {
+      schema_version: 1,
+      plugin_version: PLUGIN_VER_STR,
+      sections: sections
+    };
+  }
+
   var TorShareCore = {
     api_version: CORE_API_VERSION,
     plugin_version: PLUGIN_VER_STR,
@@ -3251,6 +3557,10 @@
     getNetworkDefaults: getNetworkDefaultsHeadless,
     getAudioRules: getAudioRulesHeadless,
     getAppMeta: getAppMetaHeadless,
+    getSettingsSchema: getSettingsSchemaHeadless,
+    getDesignTokens: getDesignTokensHeadless,
+    getCardDisplaySpec: getCardDisplaySpecHeadless,
+    getBufferingSpec: getBufferingSpecHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
@@ -3320,7 +3630,7 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.178';
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.179';
   var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10063;
 
   function isAndroidTvDevice() {
@@ -8283,6 +8593,212 @@
     } catch (e) {}
   }
 
+  function resetAndSelectEpisodeForCard(card, season, episode) {
+    try {
+      if (!card || !card.id) return;
+      var targetS = Math.max(1, Number(season) || 1);
+      var targetE = Math.max(1, Number(episode) || 1);
+      var nowTs = Date.now();
+
+      // 1. Очищаем мусорные/более поздние записи в card_progress для этого сериала
+      if (typeof getCardProgressMap === 'function' && typeof saveCardProgressMap === 'function') {
+        var cpMap = getCardProgressMap();
+        var prefix = 't:' + card.id + ':';
+        var cpChanged = false;
+        for (var k in cpMap) {
+          if (!Object.prototype.hasOwnProperty.call(cpMap, k)) continue;
+          if (k === ('t:' + card.id)) {
+            delete cpMap[k];
+            cpChanged = true;
+            continue;
+          }
+          if (k.indexOf(prefix) === 0) {
+            var mSe = k.match(/:s(\d+)e(\d+)$/i);
+            if (mSe) {
+              var ks = Number(mSe[1]) || 0;
+              var ke = Number(mSe[2]) || 0;
+              if (ks > targetS || (ks === targetS && ke >= targetE)) {
+                delete cpMap[k];
+                cpChanged = true;
+              }
+            }
+          }
+        }
+        if (cpChanged) saveCardProgressMap(cpMap);
+      }
+
+      // 2. Очищаем мусорные/более поздние записи в Lampa file_view и timeline_ts
+      if (window.Lampa && Lampa.Storage && Lampa.Utils && typeof Lampa.Utils.hash === 'function') {
+        var nameCandidates = [];
+        [card.original_name, card.original_title, card.name, card.title].forEach(function (nm) {
+          var sNm = String(nm || '').trim();
+          if (sNm && nameCandidates.indexOf(sNm) === -1) nameCandidates.push(sNm);
+        });
+        var fv = Lampa.Storage.get('file_view', {});
+        var tsMap = (typeof getTimelineTsMap === 'function') ? getTimelineTsMap() : {};
+        var fvChanged = false;
+        var tsChanged = false;
+        var maxSeasScan = Math.max(targetS + 2, Number(card.number_of_seasons || 1) || 1, 10);
+        if (fv && typeof fv === 'object' && nameCandidates.length) {
+          for (var si = targetS; si <= maxSeasScan; si++) {
+            var startEp = (si === targetS) ? targetE : 1;
+            for (var ei = startEp; ei <= 60; ei++) {
+              for (var ni = 0; ni < nameCandidates.length; ni++) {
+                var h = String(Lampa.Utils.hash([si, ei, nameCandidates[ni]].join('')));
+                if (Object.prototype.hasOwnProperty.call(fv, h)) {
+                  delete fv[h];
+                  fvChanged = true;
+                }
+                if (tsMap && Object.prototype.hasOwnProperty.call(tsMap, h)) {
+                  delete tsMap[h];
+                  tsChanged = true;
+                }
+              }
+            }
+          }
+          if (fvChanged) Lampa.Storage.set('file_view', fv);
+          if (tsChanged && typeof saveTimelineTsMap === 'function') saveTimelineTsMap(tsMap);
+        }
+      }
+
+      if (typeof invalidateFileViewCache === 'function') invalidateFileViewCache();
+      if (typeof scheduleSyncPush === 'function') scheduleSyncPush('episode_reset');
+      else if (typeof triggerSyncSoon === 'function') triggerSyncSoon();
+
+      noty('TorShare: выбрана С' + targetS + ' · С' + targetE + ' (старый прогресс очищен)');
+
+      // 3. Сразу запускаем выбранную серию (из сохранённого торрента, если он подходит, или автоподбором)
+      var effTor = (typeof getEffectiveTorrentForCard === 'function') ? getEffectiveTorrentForCard(card) : card._ru_torrent;
+      var missesSeason = !!(effTor && typeof doesTorrentMissTargetSeason === 'function' && doesTorrentMissTargetSeason(effTor, card, targetS));
+      if (effTor && !missesSeason && typeof openSavedTorrent === 'function') {
+        if (openSavedTorrent(effTor, card, { autoPlayEpisode: true, autoPlaySeason: targetS, autoPlayEpisodeNum: targetE })) {
+          return;
+        }
+      }
+      if (typeof runBestTorrentSearch === 'function') {
+        runBestTorrentSearch(card, targetS, 'watch', {
+          autoPlayEpisode: true,
+          autoPlaySeason: targetS,
+          autoPlayEpisodeNum: targetE,
+          sidePreview: false
+        });
+      } else {
+        openCardFullForced(card);
+      }
+    } catch (e) {
+      logWarn('resetAndSelectEpisodeForCard', e);
+    }
+  }
+
+  function openEpisodePickerForCard(card) {
+    try {
+      if (!card || !window.Lampa || !Lampa.Select) return;
+      var baseTitle = getCardTitle(card);
+      var curProg = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+      var curS = (curProg && curProg.season > 0) ? curProg.season : 0;
+      var curE = (curProg && curProg.episode > 0) ? curProg.episode : 0;
+
+      function showEpisodesForSeason(seasonNum, epCount) {
+        var cnt = Math.max(1, Math.min(100, Number(epCount) || 12));
+        var items = [{
+          title: '↺ Начать сначала (С1 · С1)',
+          subtitle: 'Очистить сохранённую серию и запустить 1 серию 1 сезона',
+          _s: 1,
+          _e: 1
+        }];
+        for (var e = 1; e <= cnt; e++) {
+          var isCur = (seasonNum === curS && e === curE);
+          items.push({
+            title: 'Серия ' + e + (isCur ? '  (текущая)' : ''),
+            subtitle: 'Сезон ' + seasonNum + ' · перезаписать прогресс и запустить',
+            _s: seasonNum,
+            _e: e,
+            selected: e === 1
+          });
+        }
+        Lampa.Select.show({
+          title: baseTitle + ' · Сезон ' + seasonNum,
+          items: items,
+          _ru_custom_select: true,
+          onSelect: function (sel) {
+            if (!sel) return;
+            closeSelectOnly();
+            setTimeout(function () { resetAndSelectEpisodeForCard(card, sel._s, sel._e); }, 80);
+          },
+          onBack: function () { closeSelectOnly(); }
+        });
+      }
+
+      function renderFromSeasons(seasonsList) {
+        var valid = (Array.isArray(seasonsList) ? seasonsList : []).filter(function (sObj) {
+          return sObj && Number(sObj.season_number) > 0 && Number(sObj.episode_count || 0) > 0;
+        });
+        if (!valid.length) {
+          var nSeas = Math.max(1, Number(card.number_of_seasons) || 1);
+          var nEps = Math.max(1, Number(card.number_of_episodes) || 12);
+          var perSeas = Math.max(1, Math.round(nEps / nSeas));
+          for (var si = 1; si <= nSeas; si++) valid.push({ season_number: si, episode_count: perSeas });
+        }
+        if (valid.length === 1) {
+          showEpisodesForSeason(Number(valid[0].season_number) || 1, Number(valid[0].episode_count) || 12);
+          return;
+        }
+        var sItems = [{
+          title: '↺ Начать сначала (С1 · С1)',
+          subtitle: 'Очистить сохранённую серию и запустить 1 серию 1 сезона',
+          _reset: true
+        }];
+        for (var i = 0; i < valid.length; i++) {
+          var sn = Number(valid[i].season_number) || (i + 1);
+          var ec = Number(valid[i].episode_count) || 12;
+          sItems.push({
+            title: 'Сезон ' + sn + (sn === curS ? '  (текущий)' : ''),
+            subtitle: ec + ' сер.',
+            _sn: sn,
+            _ec: ec,
+            selected: sn === (curS || 1)
+          });
+        }
+        Lampa.Select.show({
+          title: baseTitle + ' · Выбор сезона',
+          items: sItems,
+          _ru_custom_select: true,
+          onSelect: function (sel) {
+            if (!sel) return;
+            closeSelectOnly();
+            if (sel._reset) {
+              setTimeout(function () { resetAndSelectEpisodeForCard(card, 1, 1); }, 80);
+            } else {
+              setTimeout(function () { showEpisodesForSeason(sel._sn, sel._ec); }, 80);
+            }
+          },
+          onBack: function () { closeSelectOnly(); }
+        });
+      }
+
+      if (Array.isArray(card.seasons) && card.seasons.length) {
+        renderFromSeasons(card.seasons);
+        return;
+      }
+      if (card.id && typeof tmdbGet === 'function') {
+        tmdbGet('tv/' + card.id, {}, function (detail) {
+          if (detail && Array.isArray(detail.seasons) && detail.seasons.length) {
+            card.seasons = detail.seasons;
+            renderFromSeasons(detail.seasons);
+          } else {
+            renderFromSeasons([]);
+          }
+        }, function () {
+          renderFromSeasons([]);
+        });
+      } else {
+        renderFromSeasons([]);
+      }
+    } catch (e) {
+      logWarn('openEpisodePickerForCard', e);
+    }
+  }
+
   function openWatchingCardMenu(card, listType) {
     if (typeof debugTrace === 'function') debugTrace('MENU', 'openWatchingCardMenu', { listType: listType, id: card && card.id, title: card && (card.title || card.name || '') });
     try {
@@ -8310,6 +8826,14 @@
           subtitle: 'Подобрать лучший торрент и открыть в торрент-клиенте',
           action: 'download_torrent'
         });
+        if (isCardTv(card)) {
+          var curEpFav = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+          items.push({
+            title: '🎬 Выбрать серию',
+            subtitle: (curEpFav && curEpFav.season > 0 && curEpFav.episode > 0) ? ('Сейчас: С' + curEpFav.season + ' · С' + curEpFav.episode + ' — перезаписать прогресс') : 'Выбрать сезон и серию для просмотра',
+            action: 'choose_episode'
+          });
+        }
         items.push({
           title: 'Искать торренты',
           subtitle: 'Открыть весь список раздач вручную',
@@ -8345,6 +8869,12 @@
             selected: true
           });
           if (isCardTv(card)) {
+            var curEpW = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+            items.push({
+              title: '🎬 Выбрать серию',
+              subtitle: (curEpW && curEpW.season > 0 && curEpW.episode > 0) ? ('Сейчас: С' + curEpW.season + ' · С' + curEpW.episode + ' — выбрать и очистить старый прогресс') : 'Выбрать сезон и серию для просмотра',
+              action: 'choose_episode'
+            });
             items.push({
               title: 'Список серий торрента',
               subtitle: 'Открыть список файлов без автозапуска серии',
@@ -8358,6 +8888,14 @@
             action: 'card',
             selected: true
           });
+          if (isCardTv(card)) {
+            var curEpW2 = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+            items.push({
+              title: '🎬 Выбрать серию',
+              subtitle: (curEpW2 && curEpW2.season > 0 && curEpW2.episode > 0) ? ('Сейчас: С' + curEpW2.season + ' · С' + curEpW2.episode + ' — выбрать и очистить старый прогресс') : 'Выбрать сезон и серию для просмотра',
+              action: 'choose_episode'
+            });
+          }
         }
 
         items.push({
@@ -8421,6 +8959,9 @@
             }
           } else if (item.action === 'replace_bad_dv' && typeof replaceBadDvTorrentForCard === 'function') {
             replaceBadDvTorrentForCard(card);
+          } else if (item.action === 'choose_episode') {
+            closeSelectOnly();
+            setTimeout(function () { openEpisodePickerForCard(card); }, 80);
           } else if (item.action === 'torrent_list') {
             if (!openSavedTorrent(effTorMenu, card, { autoPlayEpisode: false })) openCardFullForced(card);
           } else if (item.action === 'best_torrent') {
@@ -8857,6 +9398,18 @@
                   _ru_card: card
                 });
               }
+              if (isCardTv(card) && typeof openEpisodePickerForCard === 'function') {
+                var curEpGrid = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+                var epSubGrid = (curEpGrid && curEpGrid.season > 0 && curEpGrid.episode > 0)
+                  ? ('Сейчас: С' + curEpGrid.season + ' · С' + curEpGrid.episode + ' — выбрать и перезаписать прогресс')
+                  : 'Выбрать сезон и серию для просмотра';
+                extraItems.push({
+                  title: '🎬 Выбрать серию',
+                  subtitle: epSubGrid,
+                  _ru_grid_action: 'choose_episode',
+                  _ru_card: card
+                });
+              }
               extraItems.push({
                 title: 'Искать торренты',
                 _ru_grid_action: 'search_torrents',
@@ -8957,6 +9510,10 @@
                       toggleHidden(lpCardH);
                       markInPlaceListEditComplete();
                       setTimeout(function () { updateCardInPlaceOnPage(lpCardH, 'toggle_hidden'); }, 40);
+                    } else if (item._ru_grid_action === 'choose_episode' && typeof openEpisodePickerForCard === 'function') {
+                      var epCardGrid = item._ru_card;
+                      closeSelectOnly();
+                      setTimeout(function () { openEpisodePickerForCard(epCardGrid); }, 80);
                     } else if (item._ru_grid_action === 'open_card') {
                       openCardFullForced(item._ru_card);
                     }
@@ -11561,6 +12118,27 @@
               var stProg = typeof resolveWatchingCardProgress === 'function' ? resolveWatchingCardProgress(params.card) : null;
               var reqSeason = isCardTv(params.card) ? ((stProg && stProg.season) || Number(mismatchTor && mismatchTor._season) || 1) : 0;
               var reqEp = isCardTv(params.card) ? ((stProg && stProg.episode) || 0) : 0;
+
+              // Если сохранённый торрент того же разрешения, но отклонён по оптимальному битрейту/REMUX (и не был вручную утверждён) —
+              // сразу переподбираем лучший оптимальный торрент без лишнего диалога
+              var isSameResBitrateMismatch = false;
+              if (mismatchTor && !(devEntry && (devEntry.userApproved || devEntry.manualPick)) && typeof parseTorrentMeta === 'function' && typeof getBestTorrentConfig === 'function') {
+                var mmCfg = getBestTorrentConfig();
+                var mmMeta = parseTorrentMeta(mismatchTor, params.card, isCardTv(params.card));
+                var wantResNum = Number(mmCfg && mmCfg.resolution) || 0;
+                if (mmMeta && wantResNum > 0 && mmMeta.res === wantResNum) {
+                  isSameResBitrateMismatch = true;
+                }
+              }
+              if (isSameResBitrateMismatch && typeof runBestTorrentSearch === 'function') {
+                noty('TorShare: подбираю оптимальную раздачу…');
+                runBestTorrentSearch(params.card, reqSeason, 'watch', {
+                  autoPlayEpisodeNum: reqEp,
+                  autoPlaySeason: reqSeason,
+                  sidePreview: false
+                });
+                return;
+              }
 
               // Если сохранённый торрент (с другого устройства или выбранный вручную) не совпадает с пресетом этого устройства —
               // предлагаем выбор: подобрать лучший под это устройство или запустить текущий.
@@ -23834,6 +24412,16 @@
       } else if (cfg.resolution === '480') {
         if (meta.res >= 720) return false;
       }
+      // Проверяем также режим оптимального битрейта и прямой фильтр REMUX (чтобы старый 34 ГБ REMUX не запускался при 1080p Оптимальный)
+      var isOptBr = (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal');
+      if (isOptBr && meta.isRemux) return false;
+      var effMaxBr = isOptBr
+        ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12)
+        : Math.max(0, Number(cfg.maxBitrate) || 0);
+      if (effMaxBr > 0 && meta.estMbps > 0) {
+        var brTol = meta.estMbpsApprox ? 1.50 : 1.25;
+        if (meta.estMbps > effMaxBr * brTol) return false;
+      }
       return true;
     } catch (e) {
       return false;
@@ -29993,12 +30581,13 @@
     } catch (e) {}
   }
 
-  function torrentMatchesDeviceTier(torrent) {
+  function torrentMatchesDeviceTier(torrent, card) {
     if (!torrent || typeof torrent !== 'object') return false;
     try {
       var cfg = typeof getBestTorrentConfig === 'function' ? getBestTorrentConfig() : null;
       if (!cfg) return true;
-      var meta = typeof parseTorrentMeta === 'function' ? parseTorrentMeta(torrent) : null;
+      var isTvFlag = card ? !!(card.first_air_date || card.number_of_seasons || (card.name && !card.title)) : false;
+      var meta = typeof parseTorrentMeta === 'function' ? parseTorrentMeta(torrent, card || null, isTvFlag) : null;
       if (!meta) return true;
       var wantRes = Number(cfg.resolution || 1080) || 1080;
       if (wantRes === 2160 && meta.res !== 2160) return false;
@@ -30006,6 +30595,15 @@
       if (wantRes === 720 && meta.res !== 720) return false;
       if (wantRes === 480 && meta.res >= 720) return false;
       if (cfg.dvMode === 'exclude' && meta.isDV) return false;
+      var isOptBr = (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal');
+      if (isOptBr && meta.isRemux) return false;
+      var effMaxBr = isOptBr
+        ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12)
+        : Math.max(0, Number(cfg.maxBitrate) || 0);
+      if (effMaxBr > 0 && meta.estMbps > 0) {
+        var brTol = meta.estMbpsApprox ? 1.50 : 1.25;
+        if (meta.estMbps > effMaxBr * brTol) return false;
+      }
       if (isBadDvHash(extractTorrentInfoHash(torrent.Hash || torrent.MagnetUri || torrent.Link || ''))) return false;
       return true;
     } catch (e) {
@@ -30023,7 +30621,7 @@
       var devMap = getLocalDeviceTorrentsMap();
       if (devMap[ck] && devMap[ck].torrent) {
         var dt = devMap[ck].torrent;
-        var dtMatches = (!devMap[ck].tier || devMap[ck].tier === tier) && torrentMatchesDeviceTier(dt);
+        var dtMatches = (!devMap[ck].tier || devMap[ck].tier === tier) && torrentMatchesDeviceTier(dt, card);
         if (dtMatches && !isBadDvHash(extractTorrentInfoHash(dt.Hash || dt.MagnetUri || dt.Link || ''))) {
           return dt;
         }
@@ -30033,13 +30631,13 @@
     // 2. Облачная раздача для нашего тира качества (например, 2160_nodv для двух 4K ТВ)
     if (card._ru_torrents_by_tier && typeof card._ru_torrents_by_tier === 'object' && card._ru_torrents_by_tier[tier]) {
       var tt = card._ru_torrents_by_tier[tier];
-      if (torrentMatchesDeviceTier(tt) && !isBadDvHash(extractTorrentInfoHash(tt.Hash || tt.MagnetUri || tt.Link || ''))) {
+      if (torrentMatchesDeviceTier(tt, card) && !isBadDvHash(extractTorrentInfoHash(tt.Hash || tt.MagnetUri || tt.Link || ''))) {
         return tt;
       }
     }
 
     // 3. Fallback на классическое поле _ru_torrent, ТОЛЬКО если оно совместимо с пресетом этого устройства
-    if (card._ru_torrent && torrentMatchesDeviceTier(card._ru_torrent)) {
+    if (card._ru_torrent && torrentMatchesDeviceTier(card._ru_torrent, card)) {
       return card._ru_torrent;
     }
 
