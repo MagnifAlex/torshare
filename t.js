@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.180';
-  var PLUGIN_VER_STR = '0.99.177';
-  var PLUGIN_VER_NUM = 10066;
+  var PLUGIN_VER = 'v0.99.181';
+  var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
+  var PLUGIN_VER_NUM = 10067;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -2211,7 +2211,7 @@
           { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон/серию и очистить старый прогресс', when: ['is_tv'] },
           { action: 'torrent_list', title: 'Список серий торрента', subtitle: 'Открыть список файлов без автозапуска серии', when: ['has_torrent', 'is_tv'] },
           { action: 'card', title: 'Открыть карточку фильма', subtitle: 'Описание, сезоны и раздачи', when: ['!has_torrent'], selected: true },
-          { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и скачать', subtitle_has_torrent: 'Скачать сохранённую раздачу в торрент-клиент', exclude_platforms: ['switch'] },
+          { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и скачать', subtitle_has_torrent: 'Скачать сохранённую раздачу в торрент-клиент' },
           { action: 'watched', title: 'Отметить «Просмотрено»', subtitle: 'Убрать из «Смотрю сейчас» и скрыть с главной' },
           { action: 'remove', title: 'Убрать из «Смотрю сейчас»', subtitle: 'Просто убрать с полки' },
           { action: 'replace_bad_dv', title: '⚠ Неверные цвета (DV) — заменить раздачу', subtitle: 'Добавить текущую раздачу в чёрный список и найти другую', when: ['has_torrent'] },
@@ -2222,7 +2222,7 @@
         auto_action: 'best_torrent',
         items: [
           { action: 'best_torrent', title: '▶ Лучший торрент (Play)', subtitle: 'Автоподбор лучшей раздачи по настройкам устройства', selected: true },
-          { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и открыть в торрент-клиенте', exclude_platforms: ['switch'] },
+          { action: 'download_torrent', title: '⬇ Скачать торрент', subtitle: 'Подобрать лучший торрент и открыть в торрент-клиенте' },
           { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон/серию и перезаписать прогресс', when: ['is_tv'] },
           { action: 'search_torrents', title: 'Искать торренты', subtitle: 'Открыть весь список раздач вручную' },
           { action: 'card', title: 'Открыть карточку фильма', subtitle: 'Описание, сезоны и раздачи' },
@@ -2237,7 +2237,7 @@
           { action: 'open_card', title: '🎬 Открыть карточку фильма', when: ['is_personal_top_or_watching'] },
           { action: 'choose_episode', title: '🎬 Выбрать серию', subtitle: 'Выбрать сезон и серию для просмотра', when: ['is_tv'] },
           { action: 'search_torrents', title: 'Искать торренты', selected: true },
-          { action: 'download_torrent', title: '⬇ Скачать торрент', exclude_platforms: ['switch'] },
+          { action: 'download_torrent', title: '⬇ Скачать торрент' },
           { action: 'toggle_favorite', title: 'Добавить в «Избранное»', title_active: 'Убрать из «Избранного»', state_key: 'is_favorite', when: ['has_id'] },
           { action: 'toggle_watched', title: 'Отметить «Просмотрено»', title_active: 'Убрать из «Просмотрено»', state_key: 'is_watched', when: ['has_id'] },
           { action: 'toggle_watching', title: 'Добавить в «Смотрю сейчас»', title_active: 'Убрать из «Смотрю сейчас»', state_key: 'is_watching', when: ['has_id'] },
@@ -3102,7 +3102,7 @@
     var dTok = getDesignTokensHeadless();
     var cSpec = getCardDisplaySpecHeadless();
     var bSpec = getBufferingSpecHeadless();
-    if (!setSch || !Array.isArray(setSch.sections) || setSch.sections.length < 4 || !dTok.colors || !cSpec.poster || !bSpec.watchdog) {
+    if (PLUGIN_VER !== 'v' + PLUGIN_VER_STR || !setSch || !Array.isArray(setSch.sections) || setSch.sections.length < 5 || !dTok.colors || !cSpec.poster || !bSpec.watchdog || bSpec.watchdog.min_buffer_pct_to_play > 95) {
       throw new Error('selfTest failed: ssot_specs');
     }
     checks.push('ssot_specs');
@@ -3190,7 +3190,7 @@
   function getUiLayoutHeadless(opts) {
     opts = opts || {};
     var kidsMode = !!opts.kids_mode;
-    var splitEastAsia = !!opts.split_east_asia;
+    var splitEastAsia = !!(opts.split_east_asia_menu || opts.split_east_asia);
     var kidsAllowedIds = ['watching', 'friends_recs', 'favorites', 'all_cartoons'];
 
     var sidebarItems = [
@@ -3297,8 +3297,8 @@
       parser_check_timeout_ms: 4000,
       parser_fail_cooldown_ms: 600000,
       tmdb_detail_append: {
-        movie: 'credits,release_dates,recommendations',
-        tv: 'credits,content_ratings,recommendations'
+        movie: 'external_ids,credits,release_dates,recommendations',
+        tv: 'external_ids,credits,content_ratings,recommendations'
       },
       plugin_url: TORSHARE_PLUGIN_URL,
       help_url: TORSHARE_HELP_URL
@@ -3380,7 +3380,7 @@
         buttons: [
           { id: 'play',     icon: 'play',     title: 'Смотреть (Лучший торрент)', active_color: '#facc15' },
           { id: 'torrents', icon: 'list',     title: 'Все торренты',              active_color: '#38bdf8' },
-          { id: 'download', icon: 'download', title: 'Скачать торрент',           active_color: '#38bdf8', exclude_platforms: ['switch'] },
+          { id: 'download', icon: 'download', title: 'Скачать торрент',           active_color: '#38bdf8' },
           { id: 'favorite', icon: 'star',     title: 'Избранное',                 active_color: '#facc15' },
           { id: 'recommend',icon: 'send',     title: 'Рекомендовать другу',       active_color: '#38bdf8' },
           { id: 'watching', icon: 'eye',      title: 'Смотрю сейчас',             active_color: '#38bdf8' },
@@ -3412,7 +3412,7 @@
       watchdog: {
         first_peer_timeout_sec: 12,
         stall_timeout_sec: 18,
-        min_buffer_pct_to_play: 100,
+        min_buffer_pct_to_play: 95,
         auto_switch_fallback: true
       },
       player_hud: {
@@ -3505,6 +3505,16 @@
               { value: 'prefer',  title: 'Приоритет HDR' },
               { value: 'exclude', title: 'Исключать' }
             ]
+          },
+          {
+            key: 'travel_mode_preset', type: 'select', title: 'Режим «В дороге» (24ч)',
+            default: 'off', scope: 'device',
+            options: [
+              { value: 'off',       title: 'Выкл (домашнее качество)' },
+              { value: 'sd_mobile', title: 'SD / 480p (до 2.5 Мбит/с)' },
+              { value: 'hd_travel', title: '720p (до 6 Мбит/с)' },
+              { value: 'fhd_travel',title: '1080p (до 12 Мбит/с)' }
+            ]
           }
         ]
       },
@@ -3513,21 +3523,62 @@
         title: 'Плеер и воспроизведение',
         subtitle: 'Пропуск заставок, автопросмотр и таймеры',
         items: [
-          { key: 'introdb_skip', type: 'toggle', title: 'Пропуск заставок (IntroDB)', default: true, scope: 'profile' },
+          {
+            key: 'introdb_skip_mode', type: 'select', title: 'Пропуск заставок (IntroDB)',
+            default: 'button', scope: 'profile',
+            options: [
+              { value: 'auto',   title: 'Автопропуск' },
+              { value: 'button', title: 'Кнопкой на экране' },
+              { value: 'off',    title: 'Выкл' }
+            ]
+          },
           { key: 'auto_mark_watched', type: 'toggle', title: 'Авто-отметка «Просмотрено» на 90%', default: true, scope: 'profile' },
-          { key: 'disable_all_timers', type: 'toggle', title: 'Отключить все таймеры автозапуска', default: true, scope: 'device' },
+          { key: 'disable_all_timers', type: 'toggle', title: 'Отключить все таймеры автозапуска', default: true, scope: 'profile' },
           { key: 'external_player', type: 'select', title: 'Плеер воспроизведения', default: 'inner', scope: 'device', exclude_platforms: ['switch'] }
+        ]
+      },
+      {
+        id: 'home',
+        title: 'Главная страница',
+        subtitle: 'Стартовый экран, порядок блоков и личные полки',
+        items: [
+          {
+            key: 'start_mode', type: 'select', title: 'Стартовая витрина',
+            default: 'ru', scope: 'profile',
+            options: [
+              { value: 'ru',    title: 'Российское кино' },
+              { value: 'world', title: 'Мировое кино' },
+              { value: 'combo', title: 'Сборная (свои ряды)' },
+              { value: 'ask',   title: 'Спрашивать при запуске' }
+            ]
+          },
+          { key: 'world_first', type: 'toggle', title: 'Мировые новинки выше российских', default: false, scope: 'profile' },
+          { key: 'series_first', type: 'toggle', title: 'Сериалы выше фильмов', default: false, scope: 'profile' },
+          {
+            key: 'best_position', type: 'select', title: 'Позиция «Лучшее за 12 мес.»',
+            default: 'top', scope: 'profile',
+            options: [
+              { value: 'top',    title: 'Вверху витрины' },
+              { value: 'bottom', title: 'Внизу витрины' },
+              { value: 'off',    title: 'Скрыть' }
+            ]
+          },
+          { key: 'hide_duplicates', type: 'toggle', title: 'Убирать дубликаты между рядами', default: false, scope: 'profile' },
+          { key: 'exclude_anime', type: 'toggle', title: 'Исключать аниме из общих рядов', default: true, scope: 'profile' },
+          { key: 'show_watching_now', type: 'toggle', title: 'Полка «Смотрю сейчас»', default: true, scope: 'profile' },
+          { key: 'show_favorites_now', type: 'toggle', title: 'Полка «Избранное»', default: true, scope: 'profile' },
+          { key: 'show_friends_recs', type: 'toggle', title: 'Полка «Рекомендации друзей»', default: true, scope: 'profile' }
         ]
       },
       {
         id: 'interface',
         title: 'Витрина и интерфейс',
-        subtitle: 'Главная страница, скрытие просмотренного и разделы',
+        subtitle: 'Скрытие просмотренного и разделы меню',
         items: [
           { key: 'hide_watched', type: 'toggle', title: 'Скрывать просмотренное с главной', default: true, scope: 'profile' },
           { key: 'hide_watching', type: 'toggle', title: 'Скрывать «Смотрю сейчас» из общих рядов', default: true, scope: 'profile' },
           { key: 'hide_favorites', type: 'toggle', title: 'Скрывать «Избранное» из общих рядов', default: true, scope: 'profile' },
-          { key: 'split_east_asia', type: 'toggle', title: 'Разделить «Восток и Азия» в меню', default: false, scope: 'profile' }
+          { key: 'split_east_asia_menu', type: 'toggle', title: 'Разделить «Восток и Азия» в меню', default: false, scope: 'profile' }
         ]
       },
       {
@@ -3554,9 +3605,23 @@
       });
     }
 
+    var syncKeys = [];
+    var deviceKeys = [];
+    for (var si = 0; si < sections.length; si++) {
+      var sItems = sections[si].items || [];
+      for (var ii = 0; ii < sItems.length; ii++) {
+        var item = sItems[ii];
+        if (!item || item.type === 'action') continue;
+        if (item.scope === 'profile' || item.scope === 'account') syncKeys.push(item.key);
+        else deviceKeys.push(item.key);
+      }
+    }
+
     return {
-      schema_version: 1,
+      schema_version: 2,
       plugin_version: PLUGIN_VER_STR,
+      sync_keys: syncKeys,
+      device_keys: deviceKeys,
       sections: sections
     };
   }
@@ -3880,8 +3945,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.180';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10063;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.181';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10067;
 
   function isAndroidTvDevice() {
     try {
@@ -20052,7 +20117,7 @@
         // 7. Светофор системы (диагностика узлов)
         items.push({
           title: '🚦 Светофор системы',
-          subtitle: 'Статус NAS · TorrServer · Парсер · TMDB',
+          subtitle: 'Статус TorShare Sync · TorrServer · Парсер · TMDB',
           action: 'open_traffic_light'
         });
 
@@ -20676,7 +20741,7 @@
         return;
       }
       var $tl = $(
-        '<span class="ru-head-traffic" title="Светофор системы (NAS · TorrServer · Парсер · TMDB)">' +
+        '<span class="ru-head-traffic" title="Светофор системы (TorShare Sync · TorrServer · Парсер · TMDB)">' +
           '<span class="ru-tl-led ru-tl-led--unconfigured" data-node="sync"></span>' +
           '<span class="ru-tl-led ru-tl-led--unconfigured" data-node="torr"></span>' +
           '<span class="ru-tl-led ru-tl-led--unconfigured" data-node="parser"></span>' +
@@ -27662,7 +27727,7 @@
 
   var headerTrafficLightState = {
     nodes: {
-      sync: { status: 'unconfigured', ms: 0, shortLabel: 'NAS' },
+      sync: { status: 'unconfigured', ms: 0, shortLabel: 'Sync' },
       torr: { status: 'unconfigured', ms: 0, shortLabel: 'TorrServer' },
       parser: { status: 'unconfigured', ms: 0, shortLabel: 'Парсер' },
       tmdb: { status: 'unconfigured', ms: 0, shortLabel: 'TMDB' }
@@ -27691,7 +27756,7 @@
       acc: acc,
       syncUrl: syncUrl,
       checks: [
-        { id: 'sync', shortLabel: 'NAS', label: 'Сервер синхронизации (NAS)', url: syncUrl ? (syncUrl + '/api/health') : '' },
+        { id: 'sync', shortLabel: 'Sync', label: 'Сервер синхронизации (TorShare Sync)', url: syncUrl ? (syncUrl + '/api/health') : '' },
         { id: 'torr', shortLabel: 'TorrServer', label: torrLabel, url: torrUrl ? (torrUrl + '/echo') : '' },
         { id: 'parser', shortLabel: 'Парсер', label: 'Парсер торрентов (Jackett / Torznab)', url: jackUrl ? (jackUrl + '/api/v2.0/indexers/all/results/torznab?t=caps') : '' },
         { id: 'tmdb', shortLabel: 'TMDB', label: 'TMDB API (источник Lampa)', url: tmdbCheckLabel, viaTmdbApi: hasLampaTmdbSource }
