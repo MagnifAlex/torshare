@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.175';
-  var PLUGIN_VER_STR = '0.99.175';
-  var PLUGIN_VER_NUM = 10061;
+  var PLUGIN_VER = 'v0.99.176';
+  var PLUGIN_VER_STR = '0.99.176';
+  var PLUGIN_VER_NUM = 10062;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -1407,12 +1407,31 @@
 
 
   // --- Pure torrent presets, voice/episode parsers & scorer ---
+  // maxBitrate: -1 = Оптимальный (авто под разрешение), 0 = Максимальный (без лимита / REMUX), >0 = ручной лимит Мбит/с
+  var OPTIMAL_BITRATE_BY_RES = {
+    '2160': 25,
+    '1080': 12,
+    '720': 5,
+    '480': 2.5,
+    'any': 12
+  };
+
+  function resolveEffectiveMaxBitrate(cfg) {
+    if (!cfg) return OPTIMAL_BITRATE_BY_RES['1080'];
+    var raw = cfg.maxBitrate;
+    if (raw === -1 || raw === 'auto' || raw === 'optimal') {
+      var resKey = String(cfg.resolution || '1080');
+      return OPTIMAL_BITRATE_BY_RES[resKey] || OPTIMAL_BITRATE_BY_RES['1080'];
+    }
+    return Math.max(0, Number(raw) || 0);
+  }
+
   var BEST_TORRENT_PRESETS = [
     {
       id: 'optimal_1080',
       name: 'Оптимальный 1080p (по умолчанию)',
-      desc: '1080p · макс. битрейт · рус. озвучка · без DV и экранок',
-      cfg: { resolution: '1080', maxBitrate: 0, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'any', excludeCam: true, minSeeders: 5 }
+      desc: '1080p · оптимальный битрейт (до 12 Мбит/с) · рус. озвучка · без DV и экранок',
+      cfg: { resolution: '1080', maxBitrate: -1, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'any', excludeCam: true, minSeeders: 5 }
     },
     {
       id: 'mobile_eco',
@@ -1423,26 +1442,26 @@
     {
       id: 'cinema_4k_hdr',
       name: 'Кинотеатр 4K (SDR + HDR, без DV)',
-      desc: '2160p · макс. битрейт · SDR и HDR10 · строго без Dolby Vision',
-      cfg: { resolution: '2160', maxBitrate: 0, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'any', excludeCam: true, minSeeders: 5 }
+      desc: '2160p · оптимальный битрейт (до 25 Мбит/с) · SDR и HDR10 · без Dolby Vision',
+      cfg: { resolution: '2160', maxBitrate: -1, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'any', excludeCam: true, minSeeders: 5 }
     },
     {
       id: 'cinema_4k_dv',
       name: 'Кинотеатр 4K (Dolby Vision)',
-      desc: '2160p · макс. битрейт · приоритет Dolby Vision + HDR',
-      cfg: { resolution: '2160', maxBitrate: 0, rusAudio: 'required', dvMode: 'prefer', hdrMode: 'prefer', excludeCam: true, minSeeders: 5 }
+      desc: '2160p · оптимальный битрейт (до 25 Мбит/с) · приоритет Dolby Vision + HDR',
+      cfg: { resolution: '2160', maxBitrate: -1, rusAudio: 'required', dvMode: 'prefer', hdrMode: 'prefer', excludeCam: true, minSeeders: 5 }
     },
     {
       id: 'fast_720',
       name: 'Быстрый старт 720p',
-      desc: '720p · до 5 Мбит/с · для слабого интернета',
-      cfg: { resolution: '720', maxBitrate: 5, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 5 }
+      desc: '720p · оптимальный битрейт (до 5 Мбит/с) · для слабого интернета',
+      cfg: { resolution: '720', maxBitrate: -1, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 5 }
     },
     {
       id: 'lite_sd',
       name: 'Супер-эконом SD / 480p',
-      desc: '480p / WEB-DLRip / BDRip / DVDRip · до 2.5 Мбит/с (~1.4 ГБ) · для мобильного интернета',
-      cfg: { resolution: '480', maxBitrate: 2.5, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 3 }
+      desc: '480p / WEB-DLRip / BDRip / DVDRip · оптимально до 2.5 Мбит/с (~1.4 ГБ)',
+      cfg: { resolution: '480', maxBitrate: -1, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 3 }
     },
     {
       id: 'max_seeders',
@@ -1834,7 +1853,8 @@
       if (cfg.rusAudio === 'required' && !meta.hasRusAudio) return -Infinity;
       if (cfg.dvMode === 'exclude' && meta.isDV) return -Infinity;
       if (cfg.hdrMode === 'exclude' && meta.isHDR) return -Infinity;
-      if (cfg.maxBitrate > 0 && meta.estMbps > cfg.maxBitrate * 1.18) return -Infinity;
+      var _effMaxBr = (typeof resolveEffectiveMaxBitrate === 'function') ? resolveEffectiveMaxBitrate(cfg) : ((cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal')) ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12) : Math.max(0, Number(cfg && cfg.maxBitrate) || 0));
+      if (_effMaxBr > 0 && meta.estMbps > _effMaxBr * 1.20) return -Infinity;
     } else {
       // Мягкий проход: стараемся всё равно не брать DV, если пользователь явно его исключил
       if (cfg.dvMode === 'exclude' && meta.isDV) return -Infinity;
@@ -1871,26 +1891,27 @@
     var qMult = effPriority === 'quality' ? 1.4 : 1.0;
 
     // Битрейт / качество потока
-    if (cfg.maxBitrate > 0 && meta.estMbps > 0) {
-      if (meta.estMbps <= cfg.maxBitrate) {
-        // Ближе к потолку битрейта = выше качество в рамках лимита
-        score += 48 * qMult * (meta.estMbps / cfg.maxBitrate);
-      } else if (meta.estMbps <= cfg.maxBitrate * 1.18) {
-        // В пределах допуска 18% — сохраняем высокий балл, без обвала
-        score += (42 - (meta.estMbps - cfg.maxBitrate) * 2) * qMult;
+    var _effMaxBr = (typeof resolveEffectiveMaxBitrate === 'function') ? resolveEffectiveMaxBitrate(cfg) : ((cfg && (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal')) ? ({ '2160': 25, '1080': 12, '720': 5, '480': 2.5, 'any': 12 }[String(cfg.resolution || '1080')] || 12) : Math.max(0, Number(cfg && cfg.maxBitrate) || 0));
+    var effMaxBitrate = _effMaxBr;
+    if (effMaxBitrate > 0 && meta.estMbps > 0) {
+      if (meta.estMbps <= effMaxBitrate) {
+        if (effPriority === 'quality') {
+          score += 48 * qMult * (meta.estMbps / effMaxBitrate);
+        } else {
+          // В онлайн-режиме внутри оптимального окна качественная раздача (~70-100% от потолка)
+          // получает плавный максимум, чтобы сиды и озвучка решали важнее лишних 1-2 Мбит/с
+          score += 34 * Math.min(1, meta.estMbps / (effMaxBitrate * 0.85));
+        }
+      } else if (meta.estMbps <= effMaxBitrate * 1.20) {
+        // В пределах допуска +20% — сохраняем высокий балл, без обвала
+        var baseTop = effPriority === 'quality' ? (42 * qMult) : 30;
+        score += baseTop - (meta.estMbps - effMaxBitrate) * 2;
       } else {
-        score -= Math.min(70, (meta.estMbps - cfg.maxBitrate * 1.18) * 5);
+        score -= Math.min(70, (meta.estMbps - effMaxBitrate * 1.20) * 5);
       }
     } else if (meta.estMbps > 0) {
-      // В онлайн-режиме 1080p (приоритет раздачи) насыщаем качество на ~14-15 Мбит/с (9-15 ГБ WEB-DL/BDRip),
-      // чтобы тяжёлый 35 ГБ 1080p REMUX с малым числом сидов не перебивал быстрые раздачи с сотнями сидов
-      if (effPriority !== 'quality' && !cfg._isDownload && Number(cfg.resolution) === 1080) {
-        score += Math.min(50, Math.log(1 + Math.min(meta.estMbps, 15)) * 18);
-        if (meta.estMbps > 20 && meta.seeders < 80) score -= 15;
-      } else {
-        // Максимальный битрейт (логарифмически, чтобы битый гигантский файл не ломал всё)
-        score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
-      }
+      // Явно выбран Максимальный битрейт (без лимита / REMUX)
+      score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
     } else if (meta.sizeBytes > 0) {
       // Если estMbps не удалось оценить, учитываем размер файла напрямую
       var szGb = meta.sizeBytes / (1024 * 1024 * 1024);
@@ -2453,7 +2474,7 @@
       var tp = TRAVEL_MODE_PRESETS[tpKey] || TRAVEL_MODE_PRESETS.lite_sd;
       cfg = Object.assign({ resolution: '480', maxBitrate: 2.5, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 3, sortBy: 'seeders', priorityMode: 'seeders', preset: tp.id }, tp.cfg);
     } else if (presetId === '4k_sdr') {
-      cfg = { preset: '4k_sdr', resolution: '2160', maxBitrate: 0, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 5, sortBy: '' };
+      cfg = { preset: '4k_sdr', resolution: '2160', maxBitrate: -1, rusAudio: 'required', dvMode: 'exclude', hdrMode: 'exclude', excludeCam: true, minSeeders: 5, sortBy: '' };
     } else {
       var aliasMap = {
         '4k_hdr': 'cinema_4k_hdr',
@@ -2476,6 +2497,7 @@
       cfg = Object.assign({ preset: found.id, sortBy: '' }, found.cfg);
     }
 
+    if (opts.max_bitrate !== undefined && opts.max_bitrate !== null) cfg.maxBitrate = opts.max_bitrate;
     cfg.priorityMode = (opts.priority_mode === 'quality') ? 'quality' : (cfg.priorityMode || 'seeders');
     cfg._effectivePriority = cfg.priorityMode;
     return cfg;
@@ -3046,6 +3068,7 @@
       });
     }
     return {
+      optimal_bitrate_by_res: Object.assign({}, OPTIMAL_BITRATE_BY_RES),
       home_presets: homePresets,
       travel_presets: travelPresets
     };
@@ -3125,6 +3148,8 @@
       applySubFilter: applySubFilter,
       parseCertificationToMinAge: parseCertificationToMinAge,
       extractMinAgeFromTmdbRatings: extractMinAgeFromTmdbRatings,
+      OPTIMAL_BITRATE_BY_RES: OPTIMAL_BITRATE_BY_RES,
+      resolveEffectiveMaxBitrate: resolveEffectiveMaxBitrate,
       BEST_TORRENT_PRESETS: BEST_TORRENT_PRESETS,
       getBestPresetById: getBestPresetById,
       TRAVEL_MODE_PRESETS: TRAVEL_MODE_PRESETS,
@@ -3156,8 +3181,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.175';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10061;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.176';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10062;
 
   function isAndroidTvDevice() {
     try {
@@ -23284,7 +23309,7 @@
         baseCfg = {
           preset: String(raw.preset || 'optimal_1080'),
           resolution: String(raw.resolution || def.resolution),
-          maxBitrate: Math.max(0, Number(raw.maxBitrate) || 0),
+          maxBitrate: (raw.maxBitrate === -1 || raw.maxBitrate === 'auto' || raw.maxBitrate === 'optimal') ? -1 : Math.max(0, Number(raw.maxBitrate) || 0),
           rusAudio: String(raw.rusAudio || def.rusAudio),
           dvMode: String(raw.dvMode || def.dvMode),
           hdrMode: String(raw.hdrMode || def.hdrMode),
@@ -23299,6 +23324,18 @@
     if (!baseCfg) {
       baseCfg = Object.assign({ preset: 'optimal_1080', sortBy: '', priorityMode: 'seeders', previewSec: 0 }, def);
     }
+    // v0.99.176: Одноразовая авто-миграция стандартных пресетов со старого maxBitrate: 0 («Максимальный») на -1 («Оптимальный»)
+    try {
+      var migKey = PLUGIN_ID + '_br_opt_migrated_v1';
+      if (!Lampa.Storage.get(migKey, '')) {
+        var stdOptPresets = { optimal_1080: 1, cinema_4k_hdr: 1, cinema_4k_dv: 1, fast_720: 1, lite_sd: 1 };
+        if (baseCfg.maxBitrate === 0 && stdOptPresets[baseCfg.preset]) {
+          baseCfg.maxBitrate = -1;
+          Lampa.Storage.set(PLUGIN_ID + '_best_torrent_cfg', baseCfg);
+        }
+        Lampa.Storage.set(migKey, '1');
+      }
+    } catch (eMigBr) {}
     if (!ignoreTravel && isTravelModeActive()) {
       var trPreset = getTravelModePresetInfo();
       return Object.assign({}, baseCfg, trPreset.cfg, {
@@ -23414,6 +23451,14 @@
 
     var winner = runPass(true, cfg);
     var usedFallback = false;
+
+    // Если в целевом разрешении все раздачи оказались тяжелее оптимального потолка (напр., только REMUX) —
+    // сначала пробуем то же разрешение без лимита битрейта, прежде чем спускаться на ступень ниже
+    var effMaxBrNow = (typeof _TCI !== 'undefined' && _TCI && typeof _TCI.resolveEffectiveMaxBitrate === 'function') ? _TCI.resolveEffectiveMaxBitrate(cfg) : (cfg && cfg.maxBitrate > 0 ? cfg.maxBitrate : 0);
+    if (!winner && cfg && effMaxBrNow > 0 && cfg.resolution !== 'any') {
+      winner = runPass(true, Object.assign({}, cfg, { maxBitrate: 0 }));
+      if (winner) usedFallback = true;
+    }
 
     // Если задано 4K (2160p), но 4K-раздач нет вообще — НЕ падаем сразу в мягкий проход без фильтров:
     // сначала строго подбираем ЛУЧШИЙ 1080p (с сохранением сидов, русской дорожки и без перекоса в слабый HDR/DV 1080p),
@@ -24278,7 +24323,10 @@
     var presetObj = getBestPresetById(cfg.preset);
     var presetLabel = presetObj ? presetObj.name : 'Свой профиль';
     var resLabels = { '1080': '1080p (Full HD)', '2160': '2160p (4K)', '720': '720p (HD)', '480': '480p / SD (WEB-DLRip / BDRip / DVDRip)', 'any': 'Любое' };
-    var brLabel = cfg.maxBitrate > 0 ? ('До ' + cfg.maxBitrate + ' Мбит/с') : 'Максимальный';
+    var effBrVal = (typeof _TCI !== 'undefined' && _TCI && typeof _TCI.resolveEffectiveMaxBitrate === 'function') ? _TCI.resolveEffectiveMaxBitrate(cfg) : 12;
+    var brLabel = (cfg.maxBitrate === -1 || cfg.maxBitrate === 'auto' || cfg.maxBitrate === 'optimal')
+      ? ('Оптимальный (до ' + effBrVal + ' Мбит/с)')
+      : (cfg.maxBitrate > 0 ? ('До ' + cfg.maxBitrate + ' Мбит/с') : 'Максимальный (без лимита)');
     var rusLabels = { required: 'Обязательно', prefer: 'Предпочтительно', any: 'Не важно' };
     var dvLabels = { exclude: 'Исключить', any: 'Любой', prefer: 'Предпочитать DV' };
     var hdrLabels = { any: 'Любой', prefer: 'Предпочитать HDR', exclude: 'Исключить' };
@@ -24377,15 +24425,17 @@
             onBack: reopen
           });
         } else if (a.action === 'bitrate') {
+          var optBrHint = (typeof _TCI !== 'undefined' && _TCI && _TCI.OPTIMAL_BITRATE_BY_RES && _TCI.OPTIMAL_BITRATE_BY_RES[String(cfg.resolution || '1080')]) || 12;
           Lampa.Select.show({
             title: 'Ограничение битрейта',
             _ru_custom_select: true,
             items: [
-              { title: 'Максимальный (без лимита)', val: 0 },
-              { title: 'Высокий (до 20 Мбит/с)', val: 20 },
-              { title: 'Средний (до 10 Мбит/с)', val: 10 },
-              { title: 'Эконом / мобильный (до 6 Мбит/с)', val: 6 },
-              { title: 'Минимум (до 3 Мбит/с)', val: 3 }
+              { title: (cfg.maxBitrate === -1 ? '✓ ' : '') + 'Оптимальный (авто: до ' + optBrHint + ' Мбит/с)', subtitle: '4K до 25 · 1080p до 12 · 720p до 5 · 480p до 2.5 Мбит/с', val: -1 },
+              { title: (cfg.maxBitrate === 0 ? '✓ ' : '') + 'Максимальный (без лимита / REMUX)', subtitle: 'Ищет самый тяжёлый поток без ограничения битрейта', val: 0 },
+              { title: (cfg.maxBitrate === 25 ? '✓ ' : '') + 'Высокий (до 25 Мбит/с)', val: 25 },
+              { title: (cfg.maxBitrate === 12 ? '✓ ' : '') + 'Средний (до 12 Мбит/с)', val: 12 },
+              { title: (cfg.maxBitrate === 6 ? '✓ ' : '') + 'Эконом / мобильный (до 6 Мбит/с)', val: 6 },
+              { title: (cfg.maxBitrate === 3 ? '✓ ' : '') + 'Минимум (до 3 Мбит/с)', val: 3 }
             ],
             onSelect: function (sa) { updateBestTorrentField({ maxBitrate: sa.val }); reopen(); },
             onBack: reopen
