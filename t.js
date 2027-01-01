@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.179';
+  var PLUGIN_VER = 'v0.99.180';
   var PLUGIN_VER_STR = '0.99.177';
-  var PLUGIN_VER_NUM = 10065;
+  var PLUGIN_VER_NUM = 10066;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -3107,6 +3107,20 @@
     }
     checks.push('ssot_specs');
 
+    // 8. Full card model & anti-spoiler previous episode resolver
+    var prevCross = resolvePreviousEpisodeHeadless(2, 1, [{ season_number: 1, episode_count: 8 }, { season_number: 2, episode_count: 10 }]);
+    if (!prevCross || prevCross.season !== 1 || prevCross.episode !== 8) {
+      throw new Error('selfTest failed: resolve_prev_episode');
+    }
+    var fcModel = buildFullCardModelHeadless(
+      { name: 'Test Show', status: 'Returning Series', origin_country: ['US'], first_air_date: '2026-01-01', vote_average: 7.8, overview: 'Show overview', seasons: [{ season_number: 1, episode_count: 8 }], credits: { cast: [{ id: 1, name: 'Actor A', character: 'Hero' }], crew: [{ id: 2, name: 'Dir B', job: 'Director' }] } },
+      { is_tv: true, progress: { season: 1, episode: 7 }, prev_episode_detail: { name: 'Ep 6', overview: 'Previously on...' } }
+    );
+    if (!fcModel || !fcModel.description.recap || fcModel.description.recap.episode !== 6 || fcModel.meta_badges.status.text !== 'Идёт' || !fcModel.credits.directors.length) {
+      throw new Error('selfTest failed: full_card_model');
+    }
+    checks.push('full_card_model');
+
     return {
       ok: true,
       api_version: CORE_API_VERSION,
@@ -3282,6 +3296,10 @@
       parsers: PUBLIC_PARSERS.map(function (p) { return Object.assign({}, p); }),
       parser_check_timeout_ms: 4000,
       parser_fail_cooldown_ms: 600000,
+      tmdb_detail_append: {
+        movie: 'credits,release_dates,recommendations',
+        tv: 'credits,content_ratings,recommendations'
+      },
       plugin_url: TORSHARE_PLUGIN_URL,
       help_url: TORSHARE_HELP_URL
     };
@@ -3543,6 +3561,236 @@
     };
   }
 
+  var COUNTRY_RU_MAP = {
+    US: 'США', RU: 'Россия', SU: 'СССР', GB: 'Великобритания', UK: 'Великобритания',
+    FR: 'Франция', DE: 'Германия', IT: 'Италия', ES: 'Испания', CA: 'Канада',
+    AU: 'Австралия', JP: 'Япония', KR: 'Южная Корея', CN: 'Китай', HK: 'Гонконг',
+    IN: 'Индия', TR: 'Турция', SE: 'Швеция', NO: 'Норвегия', DK: 'Дания',
+    PL: 'Польша', CZ: 'Чехия', BY: 'Беларусь', KZ: 'Казахстан', UA: 'Украина',
+    BR: 'Бразилия', MX: 'Мексика', AR: 'Аргентина', NZ: 'Новая Зеландия', IE: 'Ирландия'
+  };
+
+  function resolvePreviousEpisodeHeadless(season, episode, seasons) {
+    var s = Number(season) || 0;
+    var e = Number(episode) || 0;
+    if (s <= 0 || e <= 0) return null;
+    if (s === 1 && e === 1) return null;
+    if (e > 1) return { season: s, episode: e - 1 };
+    // Переход через границу сезона (например, С2 · С1 -> последняя серия 1-го сезона)
+    if (s > 1 && Array.isArray(seasons) && seasons.length) {
+      var prevTarget = s - 1;
+      for (var i = 0; i < seasons.length; i++) {
+        var so = seasons[i];
+        if (so && Number(so.season_number) === prevTarget && Number(so.episode_count) > 0) {
+          return { season: prevTarget, episode: Number(so.episode_count) };
+        }
+      }
+    }
+    return null;
+  }
+
+  function normalizeTmdbStatusRu(rawStatus, isTv) {
+    var st = String(rawStatus || '').trim().toLowerCase();
+    if (st === 'ended') return { code: 'ended', text: 'Завершено', color: '#94a3b8' };
+    if (st === 'returning series') return { code: 'returning', text: 'Идёт', color: '#4ade80' };
+    if (st === 'in production' || st === 'planned') return { code: 'in_production', text: 'В производстве', color: '#38bdf8' };
+    if (st === 'canceled' || st === 'cancelled') return { code: 'canceled', text: 'Закрыт', color: '#f87171' };
+    if (st === 'released') return { code: 'released', text: 'Выпущенный', color: '#4ade80' };
+    if (st === 'post production' || st === 'upcoming') return { code: 'upcoming', text: 'Скоро', color: '#facc15' };
+    return { code: st || 'unknown', text: isTv ? 'Сериал' : 'Фильм', color: '#94a3b8' };
+  }
+
+  function buildFullCardModelHeadless(tmdbDetail, opts) {
+    var d = (tmdbDetail && typeof tmdbDetail === 'object') ? tmdbDetail : {};
+    opts = opts || {};
+    var isTv = (opts.is_tv !== undefined)
+      ? !!opts.is_tv
+      : !!(d.first_air_date || d.number_of_seasons || (d.name && !d.title));
+
+    var title = String(d.title || d.name || d.original_title || d.original_name || '').trim();
+    var origTitle = String(d.original_title || d.original_name || '').trim();
+    if (origTitle === title) origTitle = '';
+    var dateStr = String(d.release_date || d.first_air_date || '');
+    var year = dateStr.length >= 4 ? dateStr.slice(0, 4) : '';
+
+    var countries = [];
+    if (Array.isArray(d.origin_country) && d.origin_country.length) {
+      for (var ci = 0; ci < d.origin_country.length && countries.length < 3; ci++) {
+        var cc = String(d.origin_country[ci] || '').toUpperCase();
+        if (cc) countries.push(COUNTRY_RU_MAP[cc] || cc);
+      }
+    } else if (Array.isArray(d.production_countries) && d.production_countries.length) {
+      for (var pc = 0; pc < d.production_countries.length && countries.length < 3; pc++) {
+        var pObj = d.production_countries[pc];
+        if (!pObj) continue;
+        var iso = String(pObj.iso_3166_1 || '').toUpperCase();
+        countries.push(COUNTRY_RU_MAP[iso] || String(pObj.name || iso));
+      }
+    }
+    var countriesText = (year ? (year + (countries.length ? ', ' : '')) : '') + countries.join(', ');
+
+    var voteVal = Math.round((Number(d.vote_average) || 0) * 10) / 10;
+    var ratingColor = voteVal >= 7.0 ? '#4ade80' : (voteVal >= 5.5 ? '#facc15' : '#94a3b8');
+    var ageRating = parseAgeRatingHeadless(d, isTv);
+    var statusObj = normalizeTmdbStatusRu(d.status, isTv);
+
+    var validSeasons = [];
+    if (isTv && Array.isArray(d.seasons)) {
+      for (var si = 0; si < d.seasons.length; si++) {
+        var sObj = d.seasons[si];
+        if (sObj && Number(sObj.season_number) > 0 && Number(sObj.episode_count || 0) > 0) {
+          validSeasons.push({
+            season_number: Number(sObj.season_number),
+            title: 'Сезон ' + Number(sObj.season_number),
+            episode_count: Number(sObj.episode_count),
+            air_year: String(sObj.air_date || '').slice(0, 4)
+          });
+        }
+      }
+    }
+
+    var durationOrCounts = '';
+    if (isTv) {
+      var nSeas = Number(d.number_of_seasons) || validSeasons.length || 0;
+      var nEps = Number(d.number_of_episodes) || 0;
+      if (!nEps && validSeasons.length) {
+        for (var sei = 0; sei < validSeasons.length; sei++) nEps += validSeasons[sei].episode_count;
+      }
+      var tvParts = [];
+      if (nSeas > 0) tvParts.push('Сезоны: ' + nSeas);
+      if (nEps > 0) tvParts.push('Серии: ' + nEps);
+      durationOrCounts = tvParts.join(' · ');
+    } else if (Number(d.runtime) > 0) {
+      var rt = Math.round(Number(d.runtime));
+      var hh = Math.floor(rt / 60);
+      var mm = rt % 60;
+      durationOrCounts = (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+    }
+
+    var genres = [];
+    if (Array.isArray(d.genres)) {
+      for (var gi = 0; gi < d.genres.length && genres.length < 3; gi++) {
+        if (d.genres[gi] && d.genres[gi].name) genres.push(String(d.genres[gi].name));
+      }
+    }
+
+    // Прогресс и анти-спойлерный блок «В прошлой серии»
+    var prog = (opts.progress && typeof opts.progress === 'object') ? opts.progress : null;
+    var progS = prog ? (Number(prog.season) || 0) : 0;
+    var progE = prog ? (Number(prog.episode) || 0) : 0;
+    var prevLookup = isTv ? resolvePreviousEpisodeHeadless(progS, progE, validSeasons) : null;
+    var prevEpDetail = (opts.prev_episode_detail && typeof opts.prev_episode_detail === 'object') ? opts.prev_episode_detail : null;
+    var recap = null;
+    if (prevLookup && prevEpDetail) {
+      var prevOv = String(prevEpDetail.overview || '').trim();
+      if (prevOv) {
+        var prevTitle = String(prevEpDetail.name || prevEpDetail.title || '').trim();
+        var epCode = 'С' + prevLookup.season + ' · С' + prevLookup.episode;
+        recap = {
+          season: prevLookup.season,
+          episode: prevLookup.episode,
+          title: prevTitle,
+          label: '⏪ В прошлой серии (' + epCode + (prevTitle ? (' — «' + prevTitle + '»') : '') + ')',
+          overview: prevOv
+        };
+      }
+    }
+
+    var activeSeason = Number(opts.selected_season) || progS || (validSeasons.length ? validSeasons[0].season_number : 1);
+    var seasonsOut = validSeasons.map(function (so) {
+      return Object.assign({}, so, { is_active: so.season_number === activeSeason });
+    });
+
+    // Создатели и актёры (Credits)
+    var directors = [];
+    var dirSeen = {};
+    function pushDir(person, roleLabel) {
+      if (!person || !person.name || directors.length >= 3) return;
+      var dk = String(person.id || person.name);
+      if (dirSeen[dk]) return;
+      dirSeen[dk] = true;
+      directors.push({
+        id: person.id || 0,
+        name: String(person.name),
+        role: roleLabel,
+        profile_path: String(person.profile_path || '')
+      });
+    }
+    if (isTv && Array.isArray(d.created_by)) {
+      for (var cbi = 0; cbi < d.created_by.length; cbi++) pushDir(d.created_by[cbi], 'Создатель');
+    }
+    var crew = (d.credits && Array.isArray(d.credits.crew)) ? d.credits.crew : [];
+    for (var cri = 0; cri < crew.length; cri++) {
+      var cm = crew[cri];
+      if (!cm) continue;
+      if (cm.job === 'Director') pushDir(cm, 'Режиссёр');
+    }
+    if (!directors.length && isTv) {
+      for (var cri2 = 0; cri2 < crew.length; cri2++) {
+        if (crew[cri2] && crew[cri2].job === 'Executive Producer') pushDir(crew[cri2], 'Шоураннер');
+      }
+    }
+
+    var cast = [];
+    var rawCast = (d.credits && Array.isArray(d.credits.cast)) ? d.credits.cast : [];
+    for (var cai = 0; cai < rawCast.length && cast.length < 10; cai++) {
+      var act = rawCast[cai];
+      if (!act || !act.name) continue;
+      cast.push({
+        id: act.id || 0,
+        name: String(act.name),
+        character: String(act.character || ''),
+        profile_path: String(act.profile_path || '')
+      });
+    }
+
+    return {
+      schema_version: 1,
+      is_tv: isTv,
+      header: {
+        title: title,
+        original_title: origTitle,
+        tagline: String(d.tagline || '').trim(),
+        year: year,
+        countries_text: countriesText,
+        poster_path: String(d.poster_path || ''),
+        backdrop_path: String(d.backdrop_path || '')
+      },
+      meta_badges: {
+        rating_tmdb: { value: voteVal, text: voteVal > 0 ? voteVal.toFixed(1) : '', color: ratingColor },
+        age_rating: ageRating,
+        status: statusObj,
+        duration_or_counts: durationOrCounts,
+        genres_text: genres.join(' | ')
+      },
+      seasons_selector: isTv ? {
+        active_season: activeSeason,
+        show_selector: seasonsOut.length > 1,
+        seasons: seasonsOut
+      } : null,
+      description: {
+        mode: recap ? 'recap_and_overview' : 'overview_only',
+        prev_episode_lookup: prevLookup,
+        recap: recap,
+        series_overview: String(d.overview || '').trim()
+      },
+      credits: {
+        directors: directors,
+        cast: cast
+      },
+      sections_order: [
+        'hero_header',
+        'action_buttons',
+        'season_pills',
+        'quick_picks',
+        'recap_banner',
+        'overview',
+        'credits_cast',
+        'recommendations'
+      ]
+    };
+  }
+
   var TorShareCore = {
     api_version: CORE_API_VERSION,
     plugin_version: PLUGIN_VER_STR,
@@ -3561,6 +3809,8 @@
     getDesignTokens: getDesignTokensHeadless,
     getCardDisplaySpec: getCardDisplaySpecHeadless,
     getBufferingSpec: getBufferingSpecHeadless,
+    resolvePreviousEpisode: resolvePreviousEpisodeHeadless,
+    buildFullCardModel: buildFullCardModelHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
@@ -3630,7 +3880,7 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.179';
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.180';
   var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10063;
 
   function isAndroidTvDevice() {
@@ -5350,6 +5600,13 @@
         '.ru-card-quick-torrents .ru-tor-quick-wrap { margin: 0; padding: 0; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; box-sizing: border-box; }' +
         '.ru-card-quick-torrents .ru-tor-quick-head { font-size: 0.92em; margin-bottom: 0.5em; }' +
         '.ru-card-quick-torrents .ru-tor-quick-card { width: 7.8em; height: 11.7em; }' +
+        '.ru-card-season-pills { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0.45em; margin: 0 0 0.55em 0; padding: 0.15em 0; }' +
+        '.ru-card-season-pill { flex: 0 0 auto; padding: 0.34em 0.85em; border-radius: 999px; background: rgba(255,255,255,0.10); color: rgba(255,255,255,0.82); font-size: 0.85em; font-weight: 700; cursor: pointer; border: 1px solid rgba(255,255,255,0.14); transition: transform .12s ease, background .12s ease; }' +
+        '.ru-card-season-pill.is-active { background: #facc15; color: #111827; border-color: #facc15; }' +
+        '.ru-card-season-pill.focus { outline: 2px solid #ffffff; transform: scale(1.04); }' +
+        '.ru-card-prev-recap { margin: 0.55em 0 0.7em 0; padding: 0.7em 0.95em; border-radius: 0.7em; background: rgba(250, 204, 21, 0.11); border-left: 3px solid #facc15; color: #f8fafc; font-size: 0.92em; line-height: 1.42; max-width: 58em; }' +
+        '.ru-card-prev-recap__title { font-weight: 800; color: #facc15; margin-bottom: 0.25em; font-size: 0.95em; }' +
+        '.ru-card-prev-recap__text { color: rgba(248, 250, 252, 0.92); }' +
         '.ru-card-quick-loading { font-size: 0.84em; color: rgba(250, 204, 21, 0.78); padding: 0.35em 0.1em; letter-spacing: 0.02em; }' +
         '@media (orientation: landscape) and (max-height: 560px) { .full-start-new__left, .full-start__left { align-self: flex-start !important; } .ru-card-quick-torrents { margin: 0.65em 0 0.25em 0; } .ru-card-quick-torrents .ru-tor-quick-card { width: 6.6em; height: 9.9em; } }' +
         '.full-descr__title, .full-descr-new__title, .ru-hide-details-title { display: none !important; }' +
@@ -27214,7 +27471,73 @@
         $buttons.after($host);
       }
 
-      function renderFromResults(results) {
+      function mountPrevEpisodeRecapBanner() {
+        try {
+          if (!isCardTv(card) || !card.id || typeof window.$ !== 'function') return;
+          if (!window.TorShareCore || typeof window.TorShareCore.resolvePreviousEpisode !== 'function' || typeof window.TorShareCore.buildFullCardModel !== 'function') return;
+          if ($render.find('.ru-card-prev-recap').length) return;
+          var curProg = (typeof resolveWatchingCardProgress === 'function') ? resolveWatchingCardProgress(card) : null;
+          if (!curProg || !curProg.season || !curProg.episode) return;
+          var prevEp = window.TorShareCore.resolvePreviousEpisode(curProg.season, curProg.episode, card.seasons);
+          if (!prevEp || typeof tmdbGet !== 'function') return;
+          tmdbGet('tv/' + card.id + '/season/' + prevEp.season + '/episode/' + prevEp.episode, {}, function (epData) {
+            try {
+              if (!$render[0] || (typeof document !== 'undefined' && document.body && !document.body.contains($render[0]))) return;
+              if ($render.find('.ru-card-prev-recap').length) return;
+              var fcModel = window.TorShareCore.buildFullCardModel(card, {
+                is_tv: true,
+                progress: curProg,
+                prev_episode_detail: epData
+              });
+              var recap = fcModel && fcModel.description && fcModel.description.recap;
+              if (!recap || !recap.overview) return;
+              var $recap = $('<div class="ru-card-prev-recap"><div class="ru-card-prev-recap__title"></div><div class="ru-card-prev-recap__text"></div></div>');
+              $recap.find('.ru-card-prev-recap__title').text(recap.label);
+              $recap.find('.ru-card-prev-recap__text').text(recap.overview);
+              var $descr = $render.find('.full-descr__text, .full-start__description, .full-start-new__description').first();
+              if ($descr.length) $descr.before($recap);
+              else $host.after($recap);
+            } catch (eRec) {}
+          }, function () {});
+        } catch (eRecOuter) {}
+      }
+      mountPrevEpisodeRecapBanner();
+
+      var selectedCardSeason = 0;
+      function buildSeasonPillsElement(activeSn, onPickSeason) {
+        if (!isCardTv(card) || typeof window.$ !== 'function') return null;
+        var validSeas = [];
+        if (Array.isArray(card.seasons)) {
+          for (var si = 0; si < card.seasons.length; si++) {
+            var sObj = card.seasons[si];
+            if (sObj && Number(sObj.season_number) > 0 && Number(sObj.episode_count || 0) > 0) {
+              validSeas.push(Number(sObj.season_number));
+            }
+          }
+        }
+        if (validSeas.length <= 1) {
+          var nSeas = Number(card.number_of_seasons) || 0;
+          if (nSeas > 1) {
+            validSeas = [];
+            for (var k = 1; k <= Math.min(nSeas, 30); k++) validSeas.push(k);
+          }
+        }
+        if (validSeas.length <= 1) return null;
+        var $pills = $('<div class="ru-card-season-pills"></div>');
+        validSeas.forEach(function (sn) {
+          var $p = $('<div class="ru-card-season-pill selector' + (sn === activeSn ? ' is-active' : '') + '">Сезон ' + sn + '</div>');
+          $p.on('hover:enter click', function (ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
+            if (selectedCardSeason === sn) return;
+            selectedCardSeason = sn;
+            onPickSeason(sn);
+          });
+          $pills.append($p);
+        });
+        return $pills;
+      }
+
+      function renderFromResults(results, overrideSeason) {
         try {
           if (!$host[0] || (typeof document !== 'undefined' && document.body && !document.body.contains($host[0]))) return;
           var list = Array.isArray(results) ? results : [];
@@ -27222,19 +27545,30 @@
             $host.remove();
             return;
           }
-          var presets = buildQuickPickPresets(card, list, 0);
+          var wantSn = Number(overrideSeason || selectedCardSeason) || 0;
+          var presets = buildQuickPickPresets(card, list, wantSn);
           if (!presets.length) {
+            if (wantSn > 0) {
+              noty('TorShare: раздач для Сезона ' + wantSn + ' не найдено');
+              return;
+            }
             $host.remove();
             return;
           }
-          var tSeason = presets[0].targetSeason || 0;
+          var tSeason = wantSn || presets[0].targetSeason || 0;
+          selectedCardSeason = tSeason;
           var headSub = (isCardTv(card) && tSeason > 0) ? ('Сезон ' + tSeason) : (list.length + ' раздач');
           var $wrap = buildQuickPickRowElement(card, presets, headSub);
           if (!$wrap) {
             $host.remove();
             return;
           }
-          $host.empty().append($wrap);
+          var $pills = buildSeasonPillsElement(tSeason, function (pickedSn) {
+            renderFromResults(list, pickedSn);
+          });
+          $host.empty();
+          if ($pills) $host.append($pills);
+          $host.append($wrap);
           try {
             var ctrlM = (window.Lampa && Lampa.Controller && typeof Lampa.Controller.enabled === 'function')
               ? Lampa.Controller.enabled()
