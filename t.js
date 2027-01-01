@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.174';
-  var PLUGIN_VER_STR = '0.99.174';
-  var PLUGIN_VER_NUM = 10060;
+  var PLUGIN_VER = 'v0.99.175';
+  var PLUGIN_VER_STR = '0.99.175';
+  var PLUGIN_VER_NUM = 10061;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -1882,8 +1882,15 @@
         score -= Math.min(70, (meta.estMbps - cfg.maxBitrate * 1.18) * 5);
       }
     } else if (meta.estMbps > 0) {
-      // Максимальный битрейт (логарифмически, чтобы битый гигантский файл не ломал всё)
-      score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
+      // В онлайн-режиме 1080p (приоритет раздачи) насыщаем качество на ~14-15 Мбит/с (9-15 ГБ WEB-DL/BDRip),
+      // чтобы тяжёлый 35 ГБ 1080p REMUX с малым числом сидов не перебивал быстрые раздачи с сотнями сидов
+      if (effPriority !== 'quality' && !cfg._isDownload && Number(cfg.resolution) === 1080) {
+        score += Math.min(50, Math.log(1 + Math.min(meta.estMbps, 15)) * 18);
+        if (meta.estMbps > 20 && meta.seeders < 80) score -= 15;
+      } else {
+        // Максимальный битрейт (логарифмически, чтобы битый гигантский файл не ломал всё)
+        score += Math.min(62 * qMult, Math.log(1 + meta.estMbps) * 18 * qMult);
+      }
     } else if (meta.sizeBytes > 0) {
       // Если estMbps не удалось оценить, учитываем размер файла напрямую
       var szGb = meta.sizeBytes / (1024 * 1024 * 1024);
@@ -1895,7 +1902,7 @@
       score += Math.min(25, Math.log(1 + meta.seeders) * 8);
       if (meta.seeders > 0 && meta.seeders < 3) score -= 8;
     } else {
-      score += Math.min(95, Math.log(1 + meta.seeders) * 24);
+      score += Math.min(135, Math.log(1 + meta.seeders) * 20);
       if (meta.seeders > 0 && meta.seeders < 5) score -= 35;
       else if (meta.seeders >= 5 && meta.seeders < 10) score -= 18;
     }
@@ -3149,8 +3156,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.174';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10060;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.175';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10061;
 
   function isAndroidTvDevice() {
     try {
@@ -24986,7 +24993,7 @@
             torshareSvg +
           '</div>' +
           '<div class="ru-splash-brand">' +
-            '<div class="ru-splash-title">TORSHARE</div>' +
+            '<div class="ru-splash-title">TorShare</div>' +
             '<div class="ru-splash-ver">' + PLUGIN_VER + '</div>' +
           '</div>' +
         '</div>'
