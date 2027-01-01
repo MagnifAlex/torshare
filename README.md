@@ -1,2 +1,0 @@
-# torshare
-Extension for Lampa
