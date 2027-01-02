@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.202';
+  var PLUGIN_VER = 'v0.99.203';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10088;
+  var PLUGIN_VER_NUM = 10089;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.202';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10088;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.203';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10089;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6540,7 +6540,8 @@
         '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(13.5px, 1.9vw, 16px); line-height: 1.35; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
         '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.42) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
-        '.ru-preload-title-shifted { transition: none !important; will-change: transform; transform: var(--ru-title-tf, none) !important; transform-origin: var(--ru-title-tfo, center top) !important; text-align: var(--ru-title-ta, inherit) !important; }\n' +
+        '.ru-preload-title-noanim { animation: none !important; -webkit-animation: none !important; transition: none !important; }\n' +
+        '.ru-preload-title-shifted { animation: none !important; -webkit-animation: none !important; transition: none !important; will-change: transform; transform: var(--ru-title-tf, none) !important; transform-origin: var(--ru-title-tfo, center top) !important; text-align: var(--ru-title-ta, inherit) !important; }\n' +
         '.ru-preload-title-shifted--ib { display: inline-block !important; }\n' +
         '.ru-preload-title-shifted--rel { position: relative !important; top: var(--ru-title-top, 0px) !important; left: var(--ru-title-left, 0px) !important; }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
@@ -22399,7 +22400,7 @@
       }
       preloadRecapCachedContainer = null;
       var foundEl = null;
-      var $known = window.$('.torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .ts-preload');
+      var $known = window.$('.media-loading, .torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .ts-preload');
       $known.each(function () {
         if (foundEl) return;
         if (isDomElActuallyVisible(this)) foundEl = this;
@@ -22436,10 +22437,11 @@
   function getRenderedTextRect(el) {
     try {
       if (!el) return null;
-      var fallback = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      var target = (el.children && el.children.length === 2 && el.firstElementChild && String(el.firstElementChild.textContent || '').trim()) ? el.firstElementChild : el;
+      var fallback = typeof target.getBoundingClientRect === 'function' ? target.getBoundingClientRect() : (typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null);
       if (typeof document !== 'undefined' && typeof document.createRange === 'function') {
         var range = document.createRange();
-        range.selectNodeContents(el);
+        range.selectNodeContents(target);
         var rr = range.getBoundingClientRect();
         if (rr && rr.width >= 10 && rr.height >= 8) return rr;
       }
@@ -22463,7 +22465,7 @@
       var shifted = container.querySelectorAll('.ru-preload-title-shifted');
       for (var i = 0; i < shifted.length; i++) {
         var el = shifted[i];
-        el.classList.remove('ru-preload-title-shifted', 'ru-preload-title-shifted--ib', 'ru-preload-title-shifted--rel');
+        el.classList.remove('ru-preload-title-noanim', 'ru-preload-title-shifted', 'ru-preload-title-shifted--ib', 'ru-preload-title-shifted--rel');
       }
     } catch (eResT) {}
   }
@@ -22558,6 +22560,10 @@
       var titleBottom = 0;
       var titleLeft = 0;
       if (shiftTargets.length > 0) {
+        // Stop any CSS @keyframes pulse animation (e.g. .media-loading__mark) BEFORE measuring geometry & computed transform
+        for (var nIdx = 0; nIdx < shiftTargets.length; nIdx++) {
+          shiftTargets[nIdx].classList.add('ru-preload-title-noanim');
+        }
         var unionTop = Infinity;
         var unionLeft = Infinity;
         for (var u = 0; u < shiftTargets.length; u++) {
@@ -22565,7 +22571,7 @@
           if (ur && ur.top < unionTop) unionTop = ur.top;
           if (ur && ur.left < unionLeft) unionLeft = ur.left;
         }
-        var targetTopRatio = isCompactLand ? 0.04 : (isLargeLand ? 0.08 : (textLen > 140 ? 0.09 : 0.14));
+        var targetTopRatio = isCompactLand ? 0.03 : (isLargeLand ? 0.07 : (textLen > 140 ? 0.08 : 0.13));
         var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
         var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
         var dy = Math.round(desiredTopAbs - unionTop);
