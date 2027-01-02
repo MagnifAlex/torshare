@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.197';
+  var PLUGIN_VER = 'v0.99.198';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10083;
+  var PLUGIN_VER_NUM = 10084;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.197';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10083;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.198';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10084;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -22536,7 +22536,7 @@
           if (ur.top < unionTop) unionTop = ur.top;
           if (ur.left < unionLeft) unionLeft = ur.left;
         }
-        var targetTopRatio = isCompactLand ? 0.10 : (isLargeLand ? 0.17 : (textLen > 140 ? 0.18 : 0.25));
+        var targetTopRatio = isCompactLand ? 0.08 : (isLargeLand ? 0.17 : (textLen > 140 ? 0.18 : 0.25));
         var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
         var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
         var dy = Math.round(desiredTopAbs - unionTop);
@@ -22598,7 +22598,7 @@
         boxEl.style.left = '';
       }
 
-      var gapBelowTitle = isCompactLand ? 12 : (isLargeLand ? 20 : 18);
+      var gapBelowTitle = isCompactLand ? 10 : (isLargeLand ? 20 : 18);
       var safeTop = titleBottom > cRect.top
         ? Math.round(titleBottom - cRect.top + gapBelowTitle)
         : Math.round(cRect.height * (isLandscape ? 0.34 : 0.42));
@@ -22623,8 +22623,20 @@
           boxEl.classList.add('ru-preload-recap-box--clipped');
         }
       }
+      var titleWasShifted = shiftTargets.length > 0;
+      boxEl.setAttribute('data-ru-title-shifted', titleWasShifted ? '1' : '0');
+      if (!titleWasShifted) {
+        var firstSeenAt = Number(boxEl.getAttribute('data-ru-mounted-at')) || Date.now();
+        if (!boxEl.getAttribute('data-ru-mounted-at')) boxEl.setAttribute('data-ru-mounted-at', String(firstSeenAt));
+        if (Date.now() - firstSeenAt < 700) {
+          boxEl.style.visibility = 'hidden';
+          boxEl.removeAttribute('data-ru-layout-vp');
+          return;
+        }
+      }
+      boxEl.style.visibility = '';
       boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
-      boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C'));
+      boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C') + ':' + (titleWasShifted ? 'T1' : 'T0'));
     } catch (eLay) {}
   }
 
@@ -22704,7 +22716,8 @@
         if (existing && existing.parentNode === liveContainer && existing.getAttribute('data-ru-recap-sig') === sig) {
           var curRect = typeof liveContainer.getBoundingClientRect === 'function' ? liveContainer.getBoundingClientRect() : null;
           var curVp = curRect ? (Math.round(curRect.width / 8) + 'x' + Math.round(curRect.height / 8)) : '';
-          if (curVp && existing.getAttribute('data-ru-layout-vp') === curVp) {
+          var isShiftedDone = existing.getAttribute('data-ru-title-shifted') === '1' && !!liveContainer.querySelector('.ru-preload-title-shifted');
+          if (curVp && existing.getAttribute('data-ru-layout-vp') === curVp && isShiftedDone) {
             return;
           }
           layoutPreloadRecapInContainer(liveContainer, existing, titleHint);
