@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.181';
+  var PLUGIN_VER = 'v0.99.182';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10067;
+  var PLUGIN_VER_NUM = 10068;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -3121,6 +3121,24 @@
     }
     checks.push('full_card_model');
 
+    // 9. Person / Filmography model (talk-show filter, deduplication, acting/directing split)
+    var pm = buildPersonModelHeadless({
+      id: 6384, name: 'Keanu Reeves', known_for_department: 'Acting', gender: 2, birthday: '1964-09-02',
+      combined_credits: {
+        cast: [
+          { id: 603, media_type: 'movie', title: 'Матрица', release_date: '1999-03-30', vote_average: 8.2, vote_count: 25000, popularity: 80, poster_path: '/m.jpg', genre_ids: [28, 878], character: 'Neo' },
+          { id: 999, media_type: 'tv', name: 'Jimmy Fallon', first_air_date: '2020-01-01', vote_average: 6.0, vote_count: 50, popularity: 30, poster_path: '/t.jpg', genre_ids: [10767], character: 'Self' }
+        ],
+        crew: [
+          { id: 171274, media_type: 'movie', title: 'Мастер тай-цзи', release_date: '2013-07-05', vote_average: 6.1, vote_count: 900, popularity: 15, poster_path: '/d.jpg', genre_ids: [28], job: 'Director', department: 'Directing' }
+        ]
+      }
+    }, { today_ymd: '2027-01-02' });
+    if (!pm || pm.initials !== 'KR' || pm.counts.acting !== 1 || pm.counts.directing !== 1 || !pm.show_directing) {
+      throw new Error('selfTest failed: person_model');
+    }
+    checks.push('person_model');
+
     return {
       ok: true,
       api_version: CORE_API_VERSION,
@@ -3300,6 +3318,7 @@
         movie: 'external_ids,credits,release_dates,recommendations',
         tv: 'external_ids,credits,content_ratings,recommendations'
       },
+      tmdb_person_append: 'combined_credits',
       plugin_url: TORSHARE_PLUGIN_URL,
       help_url: TORSHARE_HELP_URL
     };
@@ -3375,8 +3394,21 @@
         }
       },
       full_card: {
+        hide_similar: true,
         buttons_per_row: 6,
         neutral_default_buttons: true,
+        credits_carousel: {
+          layout: 'unified_horizontal_cards',
+          image_size: 'w185',
+          card_width_px: 120,
+          card_height_px: 180,
+          card_radius_px: 10,
+          max_directors: 3,
+          max_cast: 15,
+          director_badge_color: '#facc15',
+          fallback_avatar: 'initials_monochrome',
+          click_action: 'open_person'
+        },
         buttons: [
           { id: 'play',     icon: 'play',     title: 'Смотреть (Лучший торрент)', active_color: '#facc15' },
           { id: 'torrents', icon: 'list',     title: 'Все торренты',              active_color: '#38bdf8' },
@@ -3778,7 +3810,8 @@
         id: person.id || 0,
         name: String(person.name),
         role: roleLabel,
-        profile_path: String(person.profile_path || '')
+        profile_path: String(person.profile_path || ''),
+        initials: computePersonInitialsHeadless(person.name)
       });
     }
     if (isTv && Array.isArray(d.created_by)) {
@@ -3798,14 +3831,47 @@
 
     var cast = [];
     var rawCast = (d.credits && Array.isArray(d.credits.cast)) ? d.credits.cast : [];
-    for (var cai = 0; cai < rawCast.length && cast.length < 10; cai++) {
+    for (var cai = 0; cai < rawCast.length && cast.length < 15; cai++) {
       var act = rawCast[cai];
       if (!act || !act.name) continue;
       cast.push({
         id: act.id || 0,
         name: String(act.name),
         character: String(act.character || ''),
-        profile_path: String(act.profile_path || '')
+        profile_path: String(act.profile_path || ''),
+        initials: computePersonInitialsHeadless(act.name)
+      });
+    }
+
+    var unifiedCredits = [];
+    var unifiedSeen = {};
+    for (var udi = 0; udi < directors.length; udi++) {
+      var ud = directors[udi];
+      var udk = String(ud.id || ud.name);
+      unifiedSeen[udk] = true;
+      unifiedCredits.push({
+        id: ud.id,
+        name: ud.name,
+        kind: 'director',
+        badge: ud.role,
+        subtitle: ud.role,
+        profile_path: ud.profile_path,
+        initials: ud.initials
+      });
+    }
+    for (var uci = 0; uci < cast.length; uci++) {
+      var uc = cast[uci];
+      var uck = String(uc.id || uc.name);
+      if (unifiedSeen[uck]) continue;
+      unifiedSeen[uck] = true;
+      unifiedCredits.push({
+        id: uc.id,
+        name: uc.name,
+        kind: 'cast',
+        badge: '',
+        subtitle: uc.character,
+        profile_path: uc.profile_path,
+        initials: uc.initials
       });
     }
 
@@ -3841,7 +3907,8 @@
       },
       credits: {
         directors: directors,
-        cast: cast
+        cast: cast,
+        unified: unifiedCredits
       },
       sections_order: [
         'hero_header',
@@ -3853,6 +3920,200 @@
         'credits_cast',
         'recommendations'
       ]
+    };
+  }
+
+
+  function computePersonInitialsHeadless(name) {
+    var parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+  }
+
+  function ruPluralYearsHeadless(n) {
+    var abs = Math.abs(n) % 100;
+    var n1 = abs % 10;
+    if (abs > 10 && abs < 20) return 'лет';
+    if (n1 > 1 && n1 < 5) return 'года';
+    if (n1 === 1) return 'год';
+    return 'лет';
+  }
+
+  function buildPersonModelHeadless(tmdbPersonDetail, opts) {
+    var p = (tmdbPersonDetail && typeof tmdbPersonDetail === 'object') ? tmdbPersonDetail : {};
+    var o = (opts && typeof opts === 'object') ? opts : {};
+    var kidsMode = !!o.kids_mode;
+    var kidsTier = String(o.kids_tier || '7_12');
+    var sortBy = String(o.sort_by || 'relevance');
+    var includeSelf = !!o.include_self;
+    var maxItems = Math.max(1, Math.min(80, Number(o.max_items) || 40));
+
+    var name = String(p.name || '').trim();
+    var deptRaw = String(p.known_for_department || '').trim();
+    var gender = Number(p.gender) || 0;
+    var deptMap = {
+      Acting: gender === 1 ? 'Актриса' : 'Актёр',
+      Directing: 'Режиссёр',
+      Writing: 'Сценарист',
+      Production: 'Продюсер',
+      Sound: 'Композитор',
+      Camera: 'Оператор',
+      Creator: 'Создатель'
+    };
+    var deptRu = deptMap[deptRaw] || (deptRaw || (gender === 1 ? 'Актриса' : 'Актёр'));
+
+    var birthday = String(p.birthday || '').trim();
+    var deathday = String(p.deathday || '').trim();
+    var age = null;
+    var ageText = '';
+    if (/^\d{4}-\d{2}-\d{2}/.test(birthday)) {
+      var refDateStr = /^\d{4}-\d{2}-\d{2}/.test(deathday)
+        ? deathday
+        : (String(o.today_ymd || '').match(/^\d{4}-\d{2}-\d{2}/) ? String(o.today_ymd) : new Date().toISOString().slice(0, 10));
+      var bY = parseInt(birthday.slice(0, 4), 10);
+      var bM = parseInt(birthday.slice(5, 7), 10);
+      var bD = parseInt(birthday.slice(8, 10), 10);
+      var rY = parseInt(refDateStr.slice(0, 4), 10);
+      var rM = parseInt(refDateStr.slice(5, 7), 10);
+      var rD = parseInt(refDateStr.slice(8, 10), 10);
+      var calcAge = rY - bY - ((rM < bM || (rM === bM && rD < bD)) ? 1 : 0);
+      if (calcAge >= 0 && calcAge < 130) {
+        age = calcAge;
+        ageText = String(calcAge) + ' ' + ruPluralYearsHeadless(calcAge) + (deathday ? (gender === 1 ? ' (умерла)' : ' (умер)') : '');
+      }
+    }
+
+    var NOISE_GENRES = { 10767: true, 10763: true, 10764: true }; // Talk, News, Reality
+    var KIDS_BLOCK_GENRES = { 27: true, 53: true, 80: true, 10752: true };
+    var KIDS_ALLOW_0_6 = { 16: true, 10751: true, 10762: true };
+    var KIDS_ALLOW_7_12 = { 16: true, 10751: true, 10762: true, 14: true, 12: true, 35: true };
+    var SELF_RE = /^(self|himself|herself|themselves|guest|host|presenter|narrator|самого себя|саму себя|играет самого себя|играет саму себя|гость|ведущий|ведущая)(\s*\(.*\))?$/i;
+
+    function normalizeCreditItem(raw, roleText) {
+      if (!raw || !raw.id) return null;
+      var mt = String(raw.media_type || (raw.first_air_date ? 'tv' : 'movie')).toLowerCase();
+      if (mt !== 'movie' && mt !== 'tv') return null;
+      if (raw.adult === true) return null;
+      var gids = Array.isArray(raw.genre_ids) ? raw.genre_ids : [];
+      for (var gi = 0; gi < gids.length; gi++) {
+        if (NOISE_GENRES[gids[gi]]) return null;
+      }
+      if (kidsMode) {
+        var hasAllowed = false;
+        var allowMap = kidsTier === '0_6' ? KIDS_ALLOW_0_6 : KIDS_ALLOW_7_12;
+        for (var kgi = 0; kgi < gids.length; kgi++) {
+          if (KIDS_BLOCK_GENRES[gids[kgi]]) return null;
+          if (allowMap[gids[kgi]]) hasAllowed = true;
+        }
+        if (!hasAllowed) return null;
+      }
+      var itemTitle = String(raw.title || raw.name || raw.original_title || raw.original_name || '').trim();
+      if (!itemTitle) return null;
+      var dateStr = String(raw.release_date || raw.first_air_date || '').trim();
+      var year = dateStr.length >= 4 ? dateStr.slice(0, 4) : '';
+      var voteAvg = Number(raw.vote_average) || 0;
+      var voteCnt = Number(raw.vote_count) || 0;
+      var pop = Number(raw.popularity) || 0;
+      var poster = String(raw.poster_path || '');
+      var relScore = Math.log10(voteCnt + 1) * 25 + voteAvg * 8 + Math.min(pop, 100) * 0.4 + (poster ? 10 : -30);
+      return {
+        id: Number(raw.id),
+        media_type: mt,
+        is_tv: mt === 'tv',
+        title: itemTitle,
+        original_title: String(raw.original_title || raw.original_name || '').trim(),
+        year: year,
+        poster_path: poster,
+        vote_average: Math.round(voteAvg * 10) / 10,
+        vote_count: voteCnt,
+        popularity: Math.round(pop * 10) / 10,
+        role: String(roleText || '').trim(),
+        _score: relScore
+      };
+    }
+
+    function sortAndTrim(arr) {
+      arr.sort(function (a, b) {
+        if (sortBy === 'year') {
+          var ya = parseInt(a.year, 10) || 0;
+          var yb = parseInt(b.year, 10) || 0;
+          if (yb !== ya) return yb - ya;
+          return (b.vote_count || 0) - (a.vote_count || 0);
+        }
+        if (b._score !== a._score) return b._score - a._score;
+        return (b.vote_count || 0) - (a.vote_count || 0);
+      });
+      return arr.slice(0, maxItems).map(function (it) {
+        var copy = Object.assign({}, it);
+        delete copy._score;
+        return copy;
+      });
+    }
+
+    var cc = (p.combined_credits && typeof p.combined_credits === 'object') ? p.combined_credits : {};
+    var rawCast = Array.isArray(cc.cast) ? cc.cast : [];
+    var rawCrew = Array.isArray(cc.crew) ? cc.crew : [];
+
+    var actingMap = {};
+    var actingArr = [];
+    for (var ci = 0; ci < rawCast.length; ci++) {
+      var rc = rawCast[ci];
+      if (!rc) continue;
+      var ch = String(rc.character || '').trim();
+      if (!includeSelf && ch && SELF_RE.test(ch)) continue;
+      var normC = normalizeCreditItem(rc, ch);
+      if (!normC) continue;
+      var keyC = normC.media_type + ':' + normC.id;
+      if (actingMap[keyC]) continue;
+      actingMap[keyC] = true;
+      actingArr.push(normC);
+    }
+
+    var dirMap = {};
+    var dirArr = [];
+    for (var cr = 0; cr < rawCrew.length; cr++) {
+      var rcr = rawCrew[cr];
+      if (!rcr) continue;
+      var job = String(rcr.job || '');
+      var dept = String(rcr.department || '');
+      if (job !== 'Director' && job !== 'Creator' && dept !== 'Directing') continue;
+      var roleRu = job === 'Creator' ? 'Создатель' : 'Режиссёр';
+      var normD = normalizeCreditItem(rcr, roleRu);
+      if (!normD) continue;
+      var keyD = normD.media_type + ':' + normD.id;
+      if (dirMap[keyD]) continue;
+      dirMap[keyD] = true;
+      dirArr.push(normD);
+    }
+
+    var actingOut = sortAndTrim(actingArr);
+    var directingOut = sortAndTrim(dirArr);
+
+    return {
+      schema_version: 1,
+      id: Number(p.id) || 0,
+      name: name,
+      original_name: String(p.original_name || name).trim(),
+      profile_path: String(p.profile_path || ''),
+      initials: computePersonInitialsHeadless(name),
+      known_for_department: deptRaw,
+      known_for_department_ru: deptRu,
+      birthday: birthday,
+      deathday: deathday,
+      age: age,
+      age_text: ageText,
+      place_of_birth: String(p.place_of_birth || '').trim(),
+      biography: String(p.biography || '').trim(),
+      show_directing: directingOut.length > 0,
+      shelves: {
+        acting: actingOut,
+        directing: directingOut
+      },
+      counts: {
+        acting: actingOut.length,
+        directing: directingOut.length
+      }
     };
   }
 
@@ -3876,6 +4137,7 @@
     getBufferingSpec: getBufferingSpecHeadless,
     resolvePreviousEpisode: resolvePreviousEpisodeHeadless,
     buildFullCardModel: buildFullCardModelHeadless,
+    buildPersonModel: buildPersonModelHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
@@ -3945,8 +4207,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.181';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10067;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.182';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10068;
 
   function isAndroidTvDevice() {
     try {
@@ -13794,8 +14056,71 @@
 
   function hookPlaybackAndCardEvents() {
     try {
+      function stripSimilarFromFullCardEvent(e) {
+        try {
+          if (e && e.data && typeof e.data === 'object') {
+            if (e.data.simular) delete e.data.simular;
+            if (e.data.similar) delete e.data.similar;
+            if (e.data.movie && typeof e.data.movie === 'object') {
+              if (e.data.movie.simular) delete e.data.movie.simular;
+              if (e.data.movie.similar) delete e.data.movie.similar;
+            }
+          }
+          if (e && e.type === 'build' && (e.name === 'simular' || e.name === 'similar')) {
+            try { if (e.item && typeof e.item.remove === 'function') e.item.remove(); } catch (eRmB) {}
+            return;
+          }
+          var removeSimilarDom = function () {
+            try {
+              var $root = e && e.object && e.object.activity && typeof e.object.activity.render === 'function'
+                ? e.object.activity.render()
+                : null;
+              if (!$root || !$root.find) return;
+              $root.find('.items-line').each(function () {
+                var $line = $(this);
+                var titleText = String($line.find('.items-line__title').first().text() || '').trim();
+                if (/^(похожие|похожее|similar|схожі)$/i.test(titleText)) {
+                  $line.remove();
+                }
+              });
+            } catch (eDom) {}
+          };
+          if (e && e.type === 'complite') {
+            removeSimilarDom();
+            setTimeout(removeSimilarDom, 180);
+            setTimeout(removeSimilarDom, 500);
+          }
+        } catch (eSim) {}
+      }
+
+      // Data-level interception on Lampa.Api.sources.tmdb.full so Lampa never builds «Похожие» (simular/similar)
+      try {
+        var tmdbSrcFull = window.Lampa && Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb;
+        if (tmdbSrcFull && typeof tmdbSrcFull.full === 'function' && (!tmdbSrcFull._ruHideSimilarFullVer || tmdbSrcFull._ruHideSimilarFullVer < PLUGIN_VER_NUM)) {
+          var origTmdbFull = tmdbSrcFull.full;
+          tmdbSrcFull.full = function (params, oncomplite, onerror) {
+            var wrappedComplete = typeof oncomplite === 'function' ? function (data) {
+              try {
+                if (data && typeof data === 'object') {
+                  if (data.simular) delete data.simular;
+                  if (data.similar) delete data.similar;
+                  if (data.movie && typeof data.movie === 'object') {
+                    if (data.movie.simular) delete data.movie.simular;
+                    if (data.movie.similar) delete data.movie.similar;
+                  }
+                }
+              } catch (eClean) {}
+              return oncomplite(data);
+            } : oncomplite;
+            return origTmdbFull.call(this, params, wrappedComplete, onerror);
+          };
+          tmdbSrcFull._ruHideSimilarFullVer = PLUGIN_VER_NUM;
+        }
+      } catch (eWrapFull) {}
+
       if (window.Lampa && Lampa.Listener) {
         Lampa.Listener.follow('full', function (e) {
+          stripSimilarFromFullCardEvent(e);
           if (e && e.type === 'complite') injectCardButtons(e);
         });
       }
