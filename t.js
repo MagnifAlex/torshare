@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.188';
+  var PLUGIN_VER = 'v0.99.189';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10074;
+  var PLUGIN_VER_NUM = 10075;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.188';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10074;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.189';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10075;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6519,16 +6519,16 @@
         'body.ru-kids-profile:not(.ru-kids-allow-torrents) .full-start__button.view--torrent, body.ru-kids-profile:not(.ru-kids-allow-torrents) .ru-card-quick-torrents, body.ru-kids-profile .ru-head-help { display: none !important; }';
       style.textContent += '\n.ru-introdb-skip-btn { position: fixed; right: 3.2em; bottom: 6.2em; z-index: 999999 !important; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.78em 1.35em; border-radius: 0.75em; background: rgba(16, 20, 30, 0.92); border: 2px solid #f5c518; color: #ffffff; font-size: 1.15em; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65); cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }\n.ru-introdb-skip-btn.focus, .ru-introdb-skip-btn:hover { background: #f5c518; color: #11131a; transform: scale(1.05); }\n.ru-introdb-skip-hint { font-size: 0.76em; opacity: 0.85; padding: 0.14em 0.48em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.16); }\n.ru-introdb-skip-btn.focus .ru-introdb-skip-hint { background: rgba(0, 0, 0, 0.18); }';
       style.textContent += '\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch { display: none !important; }\n' +
-        '.ru-preload-recap-box { margin-top: 1.05em; padding: 0.85em 1.05em; border-radius: 0.65em; background: rgba(15, 23, 42, 0.78); border-left: 3px solid #facc15; pointer-events: none; text-align: left; max-width: 44em; box-shadow: 0 6px 20px rgba(0,0,0,0.45); }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view, .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
+        '.ru-preload-recap-box { position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.8em; width: min(88vw, 42em); z-index: 99999; padding: 0.85em 1.15em; border-radius: 0.72em; background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(250, 204, 21, 0.32); border-left: 3.5px solid #facc15; pointer-events: none; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.65); }\n' +
         '.ru-preload-recap-box__title { font-size: 0.86em; font-weight: 700; color: #facc15; letter-spacing: 0.02em; margin-bottom: 0.35em; text-transform: uppercase; }\n' +
-        '.ru-preload-recap-box__text { font-size: 0.96em; line-height: 1.42; color: rgba(241, 245, 249, 0.94); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }\n' +
+        '.ru-preload-recap-box__text { font-size: 0.96em; line-height: 1.42; color: rgba(241, 245, 249, 0.95); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
-        '@media (orientation: portrait) { .ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
+        '@media (orientation: portrait) { .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
         '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
         '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
@@ -12354,15 +12354,65 @@
         chosen = mkImg(art.size || 'w500', art.path);
       }
       if (chosen) {
-        card.img = chosen;
-        card._ru_watching_img = chosen;
+        var tagged = chosen.indexOf('#ru16x9') === -1 ? (chosen + '#ru16x9') : chosen;
+        card.img = tagged;
+        card._ru_watching_img = tagged;
       }
     } catch (ePrep16) {}
     return card;
   }
 
+  function installWatching16x9MakerHook() {
+    try {
+      if (!window.Lampa || !Lampa.Maker || typeof Lampa.Maker.make !== 'function' || Lampa.Maker.make._ruWatch16x9Wrapped) return;
+      var origMake = Lampa.Maker.make;
+      var wrappedMake = function (type, data, params) {
+        var comp = origMake.apply(this, arguments);
+        try {
+          if (comp && data && typeof data === 'object') {
+            if (type === 'Line' && data.url === 'watching' && typeof comp.render === 'function' && !comp._ru16x9LineHooked) {
+              comp._ru16x9LineHooked = true;
+              var origLineRender = comp.render;
+              comp.render = function () {
+                var out = origLineRender.apply(this, arguments);
+                try {
+                  if (out && typeof out.addClass === 'function') out.addClass('ru-watching-line-16x9');
+                  else if (out && out.classList) out.classList.add('ru-watching-line-16x9');
+                } catch (eLr) {}
+                return out;
+              };
+            } else if (type === 'Card' && data._ru_watching_row && typeof comp.render === 'function' && !comp._ru16x9CardHooked) {
+              comp._ru16x9CardHooked = true;
+              var origCardRender = comp.render;
+              comp.render = function () {
+                var out = origCardRender.apply(this, arguments);
+                try {
+                  var $o = (typeof window.$ === 'function' && out) ? window.$(out) : null;
+                  if ($o && $o.length) {
+                    $o.addClass('ru-card--watching-16x9');
+                    var $v = $o.find('.card__view').first();
+                    if ($v.length && !$v.children('.ru-watching-play-icon').length) {
+                      $v.append('<div class="ru-watching-play-icon" aria-hidden="true">▶</div>');
+                    }
+                  } else if (out && out.classList) {
+                    out.classList.add('ru-card--watching-16x9');
+                  }
+                } catch (eCr) {}
+                return out;
+              };
+            }
+          }
+        } catch (eHook) {}
+        return comp;
+      };
+      wrappedMake._ruWatch16x9Wrapped = true;
+      Lampa.Maker.make = wrappedMake;
+    } catch (eMaker) {}
+  }
+
   function makeWatchingNowPart() {
     return function (call) {
+      installWatching16x9MakerHook();
       registerCustomApiSource();
       repairStoredCardLists();
       var list = getWatchingList().map(function (item) {
@@ -14577,6 +14627,9 @@
                   if (movieArg.id) {
                     activeTorrentSessionCard = movieArg;
                     activeTorrentSessionAt = Date.now();
+                    if (typeof startTorrServerPreloadRecapWatcher === 'function') {
+                      startTorrServerPreloadRecapWatcher(movieArg, 0, 0);
+                    }
                   }
                   if (isCardTv(movieArg)) {
                     if (!movieArg.number_of_seasons) {
@@ -14651,10 +14704,8 @@
           if (e && (e.type === 'start' || e.type === 'open' || e.type === 'download' || e.type === 'add')) {
             try {
               var rCard = e.movie || e.card || (e.data && e.data.movie) || null;
-              if (typeof mountTorrServerPreloadRecap === 'function') {
-                [180, 550, 1200].forEach(function (ms) {
-                  setTimeout(function () { try { mountTorrServerPreloadRecap(rCard); } catch (eR) {} }, ms);
-                });
+              if (typeof startTorrServerPreloadRecapWatcher === 'function') {
+                startTorrServerPreloadRecapWatcher(rCard, 0, 0);
               }
             } catch (ePreHook) {}
             markCardAsWatching(
@@ -15275,8 +15326,12 @@
         if (window.Lampa && Lampa.PlayerVideo && Lampa.PlayerVideo.listener && typeof Lampa.PlayerVideo.listener.follow === 'function') {
           Lampa.PlayerVideo.listener.follow('timeupdate', onPlayerTimeUpdate);
         }
+        Lampa.Player.listener.follow('destroy', function () {
+          try { if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap(); } catch (eDPre) {}
+        });
         Lampa.Player.listener.follow('ended', function () {
           try {
+            if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap();
             cleanupIntroDbOverlay(true);
             if (typeof invalidateFileViewCache === 'function') invalidateFileViewCache();
             if (typeof syncTimelineIfChanged === 'function') syncTimelineIfChanged('player_ended', true);
@@ -22166,19 +22221,60 @@
     return false;
   }
 
+  var preloadRecapWatchTimer = null;
+  var preloadRecapCardCtx = null;
+
+  function removeTorrServerPreloadRecap() {
+    try {
+      if (preloadRecapWatchTimer) { clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
+      if (typeof document !== 'undefined') {
+        var el = document.getElementById('ru-preload-recap-overlay');
+        if (el && el.parentNode) el.parentNode.removeChild(el);
+      }
+      if (typeof window.$ === 'function') window.$('.ru-preload-recap-box').remove();
+    } catch (eRmPre) {}
+  }
+
+  function isVideoActivelyPlayingNow() {
+    try {
+      if (typeof document === 'undefined') return false;
+      var vids = document.getElementsByTagName('video');
+      for (var i = 0; i < vids.length; i++) {
+        var v = vids[i];
+        if (v && !v.paused && v.readyState >= 3 && v.currentTime > 0.35) return true;
+      }
+    } catch (eVp) {}
+    return false;
+  }
+
+  function isTorrServerPreloadScreenVisible() {
+    try {
+      if (isVideoActivelyPlayingNow()) return false;
+      if (typeof window.$ !== 'function') return false;
+      if (window.$('.torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .player-video__loader').length > 0) return true;
+      var $ov = window.$('body > div:not(#ru-preload-recap-overlay):not(.wrap), .player, .modal');
+      var found = false;
+      $ov.each(function () {
+        if (found) return;
+        var txt = String(window.$(this).text() || '');
+        if (txt.length > 6 && txt.length < 2500 && /(?:Мбит\/с|Mbps|Кбит\/с|МБ\s*\/|MB\s*\/|Сиды|Seeds|Предзагрузка|Preload|Кэширование)/i.test(txt)) {
+          found = true;
+        }
+      });
+      return found;
+    } catch (eVis) { return false; }
+  }
+
   function mountTorrServerPreloadRecap(explicitCard, explicitSeason, explicitEpisode) {
     try {
-      if (typeof window.$ !== 'function' || !window.TorShareCore || typeof window.TorShareCore.buildPreloadRecapModel !== 'function') return;
-      var $preload = window.$('.torrent-preload').first();
-      if (!$preload.length) return;
-      var $body = $preload.closest('.modal__body');
-      if (!$body.length) $body = $preload.parent();
-      if (!$body.length) return;
-      var card = explicitCard || (typeof resolveCurrentCard === 'function' ? resolveCurrentCard(null, true) : null) || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null) || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
+      if (typeof window.$ !== 'function' || typeof document === 'undefined' || !document.body) return;
+      if (!window.TorShareCore || typeof window.TorShareCore.buildPreloadRecapModel !== 'function') return;
+      if (!isTorrServerPreloadScreenVisible()) return;
+      var card = explicitCard || (preloadRecapCardCtx && preloadRecapCardCtx.card) || (typeof resolveCurrentCard === 'function' ? resolveCurrentCard(null, true) : null) || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null) || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
       if (!card || !card.id) return;
       var isTv = (typeof isCardTv === 'function') ? isCardTv(card) : !!(card.media_type === 'tv' || card.first_air_date || card.name);
-      var sn = Number(explicitSeason) || 0;
-      var ep = Number(explicitEpisode) || 0;
+      var sn = Number(explicitSeason || (preloadRecapCardCtx && preloadRecapCardCtx.season)) || 0;
+      var ep = Number(explicitEpisode || (preloadRecapCardCtx && preloadRecapCardCtx.episode)) || 0;
       if (isTv && (!sn || !ep) && typeof resolveWatchingCardProgress === 'function') {
         var wp = resolveWatchingCardProgress(card);
         if (wp && wp.isTv) {
@@ -22205,33 +22301,76 @@
           prevMeta = getCachedEpisodeMeta(card.id, needPrevSeason, needPrevEp);
         }
       }
-      var applyRecapBox = function (pmObj) {
-        var model = window.TorShareCore.buildPreloadRecapModel(card, { season: sn, episode: ep, prev_episode_meta: pmObj });
+      var applyRecapBox = function (cardObj, pmObj) {
+        if (!isTorrServerPreloadScreenVisible()) return;
+        var model = window.TorShareCore.buildPreloadRecapModel(cardObj, { season: sn, episode: ep, prev_episode_meta: pmObj });
         if (!model || !model.text) return;
         var sig = renderKey + '|' + model.kind + '|' + model.label;
-        var $existing = $body.find('.ru-preload-recap-box').first();
-        if ($existing.length && $existing.attr('data-ru-recap-sig') === sig) return;
-        $body.find('.ru-preload-recap-box').remove();
-        var $box = window.$('<div class="ru-preload-recap-box" aria-live="polite"><div class="ru-preload-recap-box__title"></div><div class="ru-preload-recap-box__text"></div></div>');
+        var existing = document.getElementById('ru-preload-recap-overlay');
+        if (existing && existing.getAttribute('data-ru-recap-sig') === sig) return;
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        var $box = window.$('<div id="ru-preload-recap-overlay" class="ru-preload-recap-box" aria-live="polite"><div class="ru-preload-recap-box__title"></div><div class="ru-preload-recap-box__text"></div></div>');
         $box.attr('data-ru-recap-sig', sig);
         $box.find('.ru-preload-recap-box__title').text(model.label);
         $box.find('.ru-preload-recap-box__text').text(model.text);
-        $preload.after($box);
+        window.$(document.body).append($box);
       };
-      applyRecapBox(prevMeta);
+      applyRecapBox(card, prevMeta);
       if (isTv && (sn > 1 || ep >= 2) && (!prevMeta || !prevMeta.overview) && needPrevSeason > 0) {
         requestSeasonEpisodeNames(card.id, needPrevSeason, function (seasonMap) {
           try {
-            if (!window.$('.torrent-preload').length) return;
+            if (!isTorrServerPreloadScreenVisible()) return;
             var resolvedPrevEp = needPrevEp || (seasonMap && seasonMap.count ? seasonMap.count : 0);
             if (resolvedPrevEp > 0) {
               var freshPrev = getCachedEpisodeMeta(card.id, needPrevSeason, resolvedPrevEp);
-              if (freshPrev && freshPrev.overview) applyRecapBox(freshPrev);
+              if (freshPrev && freshPrev.overview) applyRecapBox(card, freshPrev);
             }
           } catch (eAsyncRecap) {}
         });
       }
+      if (!card.overview && typeof tmdbGet === 'function' && !card._ruOverviewFetching) {
+        card._ruOverviewFetching = true;
+        tmdbGet((isTv ? 'tv/' : 'movie/') + card.id, {}, function (d) {
+          try {
+            if (d && d.overview) {
+              card.overview = String(d.overview);
+              if (isTorrServerPreloadScreenVisible()) applyRecapBox(card, prevMeta);
+            }
+          } catch (eOv) {}
+        }, function () {});
+      }
     } catch (ePreloadRecap) {}
+  }
+
+  function startTorrServerPreloadRecapWatcher(explicitCard, explicitSeason, explicitEpisode) {
+    try {
+      if (explicitCard && explicitCard.id) {
+        preloadRecapCardCtx = { card: explicitCard, season: Number(explicitSeason) || 0, episode: Number(explicitEpisode) || 0 };
+      }
+      if (preloadRecapWatchTimer) { clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
+      var startedAt = Date.now();
+      var sawPreload = false;
+      var tick = function () {
+        try {
+          if (isVideoActivelyPlayingNow() || (Date.now() - startedAt > 25000)) {
+            removeTorrServerPreloadRecap();
+            return;
+          }
+          if (isTorrServerPreloadScreenVisible()) {
+            sawPreload = true;
+            mountTorrServerPreloadRecap(
+              preloadRecapCardCtx ? preloadRecapCardCtx.card : explicitCard,
+              preloadRecapCardCtx ? preloadRecapCardCtx.season : explicitSeason,
+              preloadRecapCardCtx ? preloadRecapCardCtx.episode : explicitEpisode
+            );
+          } else if (sawPreload) {
+            removeTorrServerPreloadRecap();
+          }
+        } catch (eTick) {}
+      };
+      tick();
+      preloadRecapWatchTimer = setInterval(tick, 250);
+    } catch (eWatch) {}
   }
 
   function inspectTorrentPreloadStatus() {
@@ -22912,6 +23051,12 @@
         var wrappedPlayerPlay = function (obj) {
           try {
             normalizePlayerTitleForExternal(obj);
+            if (typeof startTorrServerPreloadRecapWatcher === 'function') {
+              var pCardObj = (obj && (obj.card || obj.movie)) || null;
+              var pSn = (obj && Number(obj.season)) || 0;
+              var pEp = (obj && Number(obj.episode)) || 0;
+              startTorrServerPreloadRecapWatcher(pCardObj, pSn, pEp);
+            }
             var tlH = obj && obj.timeline && obj.timeline.hash ? String(obj.timeline.hash) : '';
             if (tlH) setLastPlayedTimelineHash(tlH);
             // Подставляем более свежее/дальнее время с другого устройства (card_progress) прямо в реальный obj.timeline.hash перед стартом плеера
