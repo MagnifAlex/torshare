@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.185';
+  var PLUGIN_VER = 'v0.99.187';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10071;
+  var PLUGIN_VER_NUM = 10073;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4533,8 +4533,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.185';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10071;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.187';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10073;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6475,9 +6475,10 @@
         '.ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
         '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
         '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type { display: none !important; }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
-        '@media (max-width: 720px) { .ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 13.8em !important; max-width: 13.8em !important; flex: 0 0 13.8em !important; } }\n' +
+        '@media (orientation: portrait) { .ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
         '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
         '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
@@ -7307,16 +7308,74 @@
     }
   }
 
+  function isFilenameLikeTitle(str) {
+    var s = String(str || '').trim();
+    if (!s) return false;
+    if (/\.(mkv|mp4|avi|mov|ts|m4v|wmv|flv|webm)(\s|$)/i.test(s)) return true;
+    if (/\bS\d{1,2}\.?E\d{1,3}\b/i.test(s) && /[._]/.test(s)) return true;
+    if ((s.match(/\./g) || []).length >= 3 && /\b(2160p|1080p|720p|480p|web-?dl|webrip|bdrip|hdrip|bluray|remux|hevc|x264|x265|exkinoray|lostfilm|hdrezka|baibako|newstudio)\b/i.test(s)) return true;
+    return false;
+  }
+
+  function healFilenameTitleFromTmdb(card, $cardEl) {
+    try {
+      if (!card || !card.id || typeof tmdbGet !== 'function') return;
+      var curTitle = String(card.name || card.title || '').trim();
+      if (!isFilenameLikeTitle(curTitle)) return;
+      if (!window._ruHealTitlePending) window._ruHealTitlePending = {};
+      var key = getCardKey(card);
+      if (!key || window._ruHealTitlePending[key]) return;
+      window._ruHealTitlePending[key] = 1;
+      var isTv = isCardTv(card);
+      tmdbGet((isTv ? 'tv/' : 'movie/') + card.id, {}, function (d) {
+        try {
+          var cleanTitle = d ? String(isTv ? (d.name || d.original_name || '') : (d.title || d.original_title || '')).trim() : '';
+          if (!cleanTitle || isFilenameLikeTitle(cleanTitle)) return;
+          if (isTv) {
+            card.name = cleanTitle;
+            if (d.original_name) card.original_name = String(d.original_name);
+            delete card.title;
+          } else {
+            card.title = cleanTitle;
+            if (d.original_title) card.original_title = String(d.original_title);
+          }
+          if ($cardEl && $cardEl.length) {
+            $cardEl.find('.card__title').text(cleanTitle);
+          }
+          var list = getWatchingList();
+          var changed = false;
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && getCardKey(list[i]) === key) {
+              if (isTv) {
+                list[i].name = cleanTitle;
+                if (d.original_name) list[i].original_name = String(d.original_name);
+                delete list[i].title;
+              } else {
+                list[i].title = cleanTitle;
+                if (d.original_title) list[i].original_title = String(d.original_title);
+              }
+              list[i]._updatedAt = Date.now();
+              changed = true;
+            }
+          }
+          if (changed) setWatchingList(list);
+        } catch (eHealOk) {}
+      }, function () {});
+    } catch (eHeal) {}
+  }
+
   function addToWatching(card, torrent) {
     var key = getCardKey(card);
     if (!key) return;
 
     var existingList = getWatchingList();
+    var existingItem = null;
     var existingTorrent = null;
     var existingTiers = null;
     var existingVoice = '';
     for (var i = 0; i < existingList.length; i++) {
       if (getCardKey(existingList[i]) === key) {
+        existingItem = existingList[i];
         if (existingList[i]._ru_torrent) existingTorrent = existingList[i]._ru_torrent;
         if (existingList[i]._ru_torrents_by_tier) existingTiers = existingList[i]._ru_torrents_by_tier;
         if (existingList[i]._ru_voice_studio) existingVoice = String(existingList[i]._ru_voice_studio);
@@ -7326,6 +7385,19 @@
 
     var clean = compactCard(card, torrent || existingTorrent, false);
     if (!clean) return;
+    if (clean.media_type === 'tv' && isFilenameLikeTitle(clean.name)) {
+      if (existingItem && existingItem.name && !isFilenameLikeTitle(existingItem.name)) {
+        clean.name = existingItem.name;
+      } else if (clean.original_name && !isFilenameLikeTitle(clean.original_name)) {
+        clean.name = clean.original_name;
+      }
+    } else if (clean.media_type !== 'tv' && isFilenameLikeTitle(clean.title)) {
+      if (existingItem && existingItem.title && !isFilenameLikeTitle(existingItem.title)) {
+        clean.title = existingItem.title;
+      } else if (clean.original_title && !isFilenameLikeTitle(clean.original_title)) {
+        clean.title = clean.original_title;
+      }
+    }
     if (existingTiers) {
       clean._ru_torrents_by_tier = Object.assign({}, existingTiers, clean._ru_torrents_by_tier || {});
     }
@@ -11921,6 +11993,9 @@
             $cardEl.addClass('ru-card--watching-16x9');
             $cardEl.closest('.items-line').addClass('ru-watching-line-16x9');
             $view.append('<div class="ru-watching-play-icon" aria-hidden="true">▶</div>');
+            if (typeof isFilenameLikeTitle === 'function' && isFilenameLikeTitle(data.title || data.name) && typeof healFilenameTitleFromTmdb === 'function') {
+              healFilenameTitleFromTmdb(data, $cardEl);
+            }
             if (window.TorShareCore && typeof window.TorShareCore.resolveWatchingCardArtwork === 'function') {
               var art = window.TorShareCore.resolveWatchingCardArtwork(data, prog);
               var $img = $view.find('.card__img').first();
@@ -14362,9 +14437,15 @@
     for (var i = 0; i < args.length; i++) {
       var a = args[i];
       if (!a || typeof a !== 'object') continue;
-      if (a.id && (a.title || a.name || a.original_title || a.original_name || a.poster_path)) return a;
       if (a.movie && a.movie.id) return a.movie;
       if (a.card && a.card.id) return a.card;
+    }
+    for (var j = 0; j < args.length; j++) {
+      var b = args[j];
+      if (!b || typeof b !== 'object') continue;
+      var looksLikeTorrentObj = !!(b.MagnetUri || b.Hash || b.Link || b.url || b.stream_url || (typeof isFilenameLikeTitle === 'function' && isFilenameLikeTitle(b.title || b.name)));
+      if (looksLikeTorrentObj && !b.poster_path && !b.backdrop_path) continue;
+      if (b.id && (b.poster_path || b.backdrop_path || b.name || b.title || b.original_title || b.original_name)) return b;
     }
     return null;
   }
