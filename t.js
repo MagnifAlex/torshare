@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.212';
+  var PLUGIN_VER = 'v0.99.213';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10098;
+  var PLUGIN_VER_NUM = 10099;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -19299,6 +19299,20 @@
     return trimmed;
   }
 
+  var isInternalFileViewWrite = false;
+  var syncPrevFvSnapFn = null;
+  function writeFileViewInternal(fvObj) {
+    isInternalFileViewWrite = true;
+    try {
+      if (window.Lampa && Lampa.Storage) Lampa.Storage.set('file_view', fvObj || {});
+    } finally {
+      isInternalFileViewWrite = false;
+    }
+    try {
+      if (typeof syncPrevFvSnapFn === 'function') syncPrevFvSnapFn(fvObj || {});
+    } catch (eSyncSnap) {}
+  }
+
   function applyTimelineToLampa(mergedTl) {
     if (!mergedTl || typeof mergedTl !== 'object') return;
     try {
@@ -19343,7 +19357,7 @@
         }
       }
       if (fvChanged) {
-        Lampa.Storage.set('file_view', fv);
+        writeFileViewInternal(fv);
         invalidateFileViewCache();
         timelineDataRev += 1;
         if (window.Lampa && Lampa.Timeline && typeof Lampa.Timeline.read === 'function') {
@@ -19648,7 +19662,7 @@
 
     // 3. ВСЕГДА полностью очищаем live-списки и file_view перед загрузкой снэпшота нового профиля,
     // чтобы ни один фильм/сериал прежнего профиля не мог просочиться в новый (взрослый <-> детский).
-    try { Lampa.Storage.set('file_view', {}); } catch (eFvClr) {}
+    try { writeFileViewInternal({}); } catch (eFvClr) {}
     suppressSyncHooks = true;
     try {
       setWatchingList([]);
@@ -22279,7 +22293,7 @@
           }
         });
         if (removed > 0 && window.Lampa && Lampa.Storage) {
-          Lampa.Storage.set('file_view', fv);
+          writeFileViewInternal(fv);
         }
       }
       // Перехватываем Lampa.Timeline.view, чтобы сиротские хэши без названия сериала никогда не возвращали чужой прогресс
@@ -24269,7 +24283,7 @@
                         duration: Number(cpV.duration || (fvCur[tlH] && fvCur[tlH].duration) || 0),
                         percent: Number(cpV.percent || 0)
                       };
-                      Lampa.Storage.set('file_view', fvCur);
+                      writeFileViewInternal(fvCur);
                       if (typeof invalidateFileViewCache === 'function') invalidateFileViewCache();
                     }
                   }
@@ -24304,15 +24318,19 @@
       if (window.Lampa && Lampa.Storage && Lampa.Storage.listener && !Lampa.Storage.listener._ruFvDiffFollowed) {
         Lampa.Storage.listener._ruFvDiffFollowed = true;
         var prevFvSnap = {};
-        try {
-          var initFv = readLampaFileView();
-          if (initFv && typeof initFv === 'object') {
-            Object.keys(initFv).forEach(function (k) {
-              var v = initFv[k];
-              if (v && typeof v === 'object') prevFvSnap[k] = String(v.time || 0) + ':' + String(v.percent || 0);
-            });
-          }
-        } catch (eInit) {}
+        syncPrevFvSnapFn = function (fvObj) {
+          var nextSnap = {};
+          try {
+            if (fvObj && typeof fvObj === 'object') {
+              Object.keys(fvObj).forEach(function (k) {
+                var v = fvObj[k];
+                if (v && typeof v === 'object') nextSnap[k] = String(v.time || 0) + ':' + String(v.percent || 0);
+              });
+            }
+          } catch (eSnap) {}
+          prevFvSnap = nextSnap;
+        };
+        try { syncPrevFvSnapFn(readLampaFileView()); } catch (eInit) {}
         var pendingTsMapToSave = null;
         var pendingTsMapTimer = null;
         var pendingTlHashToSave = '';
@@ -24339,7 +24357,7 @@
 
         Lampa.Storage.listener.follow('change', function (e) {
           try {
-            if (!e || e.name !== 'file_view' || isMirroringFileView) return;
+            if (!e || e.name !== 'file_view' || isMirroringFileView || isInternalFileViewWrite) return;
             invalidateFileViewCache();
             var curFv = readLampaFileView(true);
             if (!curFv || typeof curFv !== 'object') return;
@@ -24363,7 +24381,9 @@
                   // Мост внешнего Android-плеера: переносим свежую позицию в card_progress и канонический хэш сериала
                   try {
                     var hashMeta = recentPlaybackHashMap[k] || null;
+                    var activeHashMatch = !!(typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.timelineHash && String(activePlaybackMeta.timelineHash) === k);
                     var extCard = (hashMeta && hashMeta.card)
+                      || (activeHashMatch && activePlaybackMeta.card)
                       || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.card)
                       || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null)
                       || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
@@ -24371,6 +24391,23 @@
                       var extIsTv = hashMeta ? !!hashMeta.isTv : ((typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? !!activePlaybackMeta.isTv : (typeof isCardTv === 'function' ? isCardTv(extCard) : !!(extCard.first_air_date || extCard.number_of_seasons)));
                       var extS = extIsTv ? (Number((hashMeta && hashMeta.season) || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.season) || 0) || 0) : 0;
                       var extE = extIsTv ? (Number((hashMeta && hashMeta.episode) || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.episode) || 0) || 0) : 0;
+                      // Строгая проверка владельца хэша k: запрещаем приписывать чужой хэш другой карточки (защита от перескока времени)
+                      var hashBelongsToExtCard = !!(hashMeta || activeHashMatch);
+                      if (!hashBelongsToExtCard && window.Lampa && Lampa.Utils && typeof Lampa.Utils.hash === 'function') {
+                        var candNames = [extCard.original_name, extCard.original_title, extCard.name, extCard.title];
+                        for (var cni = 0; cni < candNames.length && !hashBelongsToExtCard; cni++) {
+                          var cnm = String(candNames[cni] || '').trim();
+                          if (!cnm) continue;
+                          if (!extIsTv) {
+                            if (String(Lampa.Utils.hash(cnm)) === k) hashBelongsToExtCard = true;
+                          } else if (extS > 0 && extE > 0) {
+                            if (String(Lampa.Utils.hash([extS, extE, cnm].join(''))) === k || String(Lampa.Utils.hash([extS, ':', extE, cnm].join(''))) === k) {
+                              hashBelongsToExtCard = true;
+                            }
+                          }
+                        }
+                      }
+                      if (hashBelongsToExtCard) {
                       recordCardProgressBridge(extCard, v.time, v.duration, extS, extE, true);
                       if (extIsTv && extS > 0 && extE > 0 && typeof Lampa.Utils === 'object' && typeof Lampa.Utils.hash === 'function') {
                         var canonNm = String(extCard.original_name || extCard.original_title || extCard.name || extCard.title || '').trim();
@@ -24383,6 +24420,7 @@
                             mirroredAny = true;
                           }
                         }
+                      }
                       }
                     }
                   } catch (eExtBridge) {}
