@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.198';
+  var PLUGIN_VER = 'v0.99.201';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10084;
+  var PLUGIN_VER_NUM = 10087;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.198';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10084;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.201';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10087;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6519,11 +6519,11 @@
         'body.ru-kids-profile:not(.ru-kids-allow-torrents) .full-start__button.view--torrent, body.ru-kids-profile:not(.ru-kids-allow-torrents) .ru-card-quick-torrents, body.ru-kids-profile .ru-head-help { display: none !important; }';
       style.textContent += '\n.ru-introdb-skip-btn { position: fixed; right: 3.2em; bottom: 6.2em; z-index: 999999 !important; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.78em 1.35em; border-radius: 0.75em; background: rgba(16, 20, 30, 0.92); border: 2px solid #f5c518; color: #ffffff; font-size: 1.15em; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65); cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }\n.ru-introdb-skip-btn.focus, .ru-introdb-skip-btn:hover { background: #f5c518; color: #11131a; transform: scale(1.05); }\n.ru-introdb-skip-hint { font-size: 0.76em; opacity: 0.85; padding: 0.14em 0.48em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.16); }\n.ru-introdb-skip-btn.focus .ru-introdb-skip-hint { background: rgba(0, 0, 0, 0.18); }';
       style.textContent += '\n' +
-        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
-        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__view, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__view, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view, .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
-        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
-        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
-        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line, .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9 { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__view, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__view, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch { display: none !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
         '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(88%, 42em); z-index: 6; padding: 0.35em 0.65em; background: radial-gradient(ellipse at center, rgba(6, 10, 18, 0.42) 0%, rgba(6, 10, 18, 0.14) 68%, transparent 100%); border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
         '.ru-preload-recap-box--left { transform: none; text-align: left; padding: 0.3em 0.5em 0.3em 0; background: none; }\n' +
         '.ru-preload-recap-box--tv { width: min(72%, 46em); }\n' +
@@ -6540,10 +6540,13 @@
         '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(13.5px, 1.9vw, 16px); line-height: 1.35; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
         '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.42) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
-        '.ru-preload-title-shifted { transition: none !important; will-change: transform; }\n' +
+        '.ru-preload-title-shifted { transition: none !important; will-change: transform; transform: var(--ru-title-tf, none) !important; transform-origin: var(--ru-title-tfo, center top) !important; text-align: var(--ru-title-ta, inherit) !important; }\n' +
+        '.ru-preload-title-shifted--ib { display: inline-block !important; }\n' +
+        '.ru-preload-title-shifted--rel { position: relative !important; top: var(--ru-title-top, 0px) !important; left: var(--ru-title-left, 0px) !important; }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
-        '@media (orientation: portrait) { body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
+        '@media (orientation: portrait) { body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9 { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
+        '@supports selector(:has(*)) { .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; } .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; } .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; } .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; } .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; } @media (orientation: portrait) { .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } } }\n' +
         '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
         '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
@@ -12915,7 +12918,7 @@
       dirtyHomeWatcherTimer = setInterval(function () {
         try {
           dirtyHomeWatcherTicks += 1;
-          if (!(settingsDirty || startModeDirty) || dirtyHomeWatcherTicks > 240) {
+          if (!(settingsDirty || startModeDirty) || dirtyHomeWatcherTicks > 90) {
             stopDirtyHomeWatcher();
             return;
           }
@@ -12924,9 +12927,9 @@
           if (!act || act.component === 'main') {
             applyDirtySettings(false);
           }
-        } catch (eW) {}
-      }, 450);
-    } catch (e) {}
+        } catch (eW) { if (typeof logSilentError === 'function') logSilentError('dirtyHome.watch', eW); }
+      }, 1200);
+    } catch (e) { if (typeof logSilentError === 'function') logSilentError('dirtyHome.ensure', e); }
   }
 
   function isMainScrolledDown() {
@@ -15704,6 +15707,10 @@
           try {
             if (e && (e.type === 'start' || e.type === 'forward' || e.type === 'backward' || e.type === 'active' || e.type === 'resume' || e.type === 'destroy') && typeof removeTorrServerPreloadRecap === 'function') {
               removeTorrServerPreloadRecap();
+            }
+            if (e && (e.type === 'start' || e.type === 'active' || e.type === 'backward' || e.type === 'resume') && (settingsDirty || startModeDirty) && typeof isBlockingOverlayActive === 'function' && !isBlockingOverlayActive()) {
+              var actDirtyNow = (typeof getActiveAct === 'function') ? getActiveAct() : null;
+              if ((!actDirtyNow || actDirtyNow.component === 'main') && typeof applyDirtySettings === 'function') applyDirtySettings(false);
             }
             if (e && e.object && e.object.card && e.object.card._ru_orig_poster_path && !e.object.card.poster_path) {
               e.object.card.poster_path = e.object.card._ru_orig_poster_path;
@@ -22348,10 +22355,13 @@
     } catch (eBindHook) {}
   }
 
+  var preloadRecapCachedContainer = null;
+
   function removeTorrServerPreloadRecap() {
     try {
       preloadRecapSessionId += 1;
-      if (preloadRecapWatchTimer) { clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
+      preloadRecapCachedContainer = null;
+      if (preloadRecapWatchTimer) { clearTimeout(preloadRecapWatchTimer); clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
       if (preloadRecapObserver) {
         try { preloadRecapObserver.disconnect(); } catch (eObsDis) {}
         preloadRecapObserver = null;
@@ -22384,13 +22394,17 @@
         if (enabledCtrl && isNonPreloadControllerName(enabledCtrl.name)) return null;
       }
       if (typeof window.$ !== 'function') return null;
+      if (preloadRecapCachedContainer && typeof document !== 'undefined' && document.body && document.body.contains(preloadRecapCachedContainer) && isDomElActuallyVisible(preloadRecapCachedContainer)) {
+        return preloadRecapCachedContainer;
+      }
+      preloadRecapCachedContainer = null;
       var foundEl = null;
       var $known = window.$('.torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .ts-preload');
       $known.each(function () {
         if (foundEl) return;
         if (isDomElActuallyVisible(this)) foundEl = this;
       });
-      if (foundEl) return foundEl;
+      if (foundEl) { preloadRecapCachedContainer = foundEl; return foundEl; }
       var $ov = window.$('body > div:not(#ru-preload-recap-overlay):not(.wrap):not(.head):not(.menu):not(.navigation), .player, .modal');
       $ov.each(function () {
         if (foundEl) return;
@@ -22405,37 +22419,51 @@
         if (bodyEl && isDomElActuallyVisible(bodyEl)) {
           var bRect = typeof bodyEl.getBoundingClientRect === 'function' ? bodyEl.getBoundingClientRect() : null;
           if (bRect && window.innerHeight > 0 && bRect.height < window.innerHeight * 0.65) {
+            preloadRecapCachedContainer = bodyEl;
             return bodyEl;
           }
         }
       }
+      if (foundEl) preloadRecapCachedContainer = foundEl;
       return foundEl;
-    } catch (eVis) { return null; }
+    } catch (eVis) { if (typeof logSilentError === 'function') logSilentError('preload.findContainer', eVis); return null; }
   }
 
   function isTorrServerPreloadScreenVisible() {
     return !!findVisibleTorrServerPreloadContainer();
   }
 
+  function getRenderedTextRect(el) {
+    try {
+      if (!el) return null;
+      var fallback = typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+      if (typeof document !== 'undefined' && typeof document.createRange === 'function') {
+        var range = document.createRange();
+        range.selectNodeContents(el);
+        var rr = range.getBoundingClientRect();
+        if (rr && rr.width >= 10 && rr.height >= 8) return rr;
+      }
+      return fallback;
+    } catch (eRng) {
+      return (el && typeof el.getBoundingClientRect === 'function') ? el.getBoundingClientRect() : null;
+    }
+  }
+
   function resetShiftedPreloadTitles(container) {
     try {
       if (!container || typeof container.querySelectorAll !== 'function') return;
       if (container.classList) container.classList.remove('ru-preload-scrim-left');
+      if (container.style && typeof container.style.removeProperty === 'function') {
+        container.style.removeProperty('--ru-title-tf');
+        container.style.removeProperty('--ru-title-tfo');
+        container.style.removeProperty('--ru-title-ta');
+        container.style.removeProperty('--ru-title-top');
+        container.style.removeProperty('--ru-title-left');
+      }
       var shifted = container.querySelectorAll('.ru-preload-title-shifted');
       for (var i = 0; i < shifted.length; i++) {
         var el = shifted[i];
-        el.classList.remove('ru-preload-title-shifted');
-        el.style.removeProperty('transform');
-        el.style.removeProperty('transform-origin');
-        el.style.removeProperty('text-align');
-        el.style.removeProperty('display');
-        el.style.removeProperty('position');
-        el.style.removeProperty('top');
-        el.style.removeProperty('left');
-        if (el.getAttribute('data-ru-orig-tf')) el.style.transform = el.getAttribute('data-ru-orig-tf');
-        if (el.getAttribute('data-ru-orig-tfo')) el.style.transformOrigin = el.getAttribute('data-ru-orig-tfo');
-        if (el.getAttribute('data-ru-orig-ta')) el.style.textAlign = el.getAttribute('data-ru-orig-ta');
-        if (el.getAttribute('data-ru-orig-disp')) el.style.display = el.getAttribute('data-ru-orig-disp');
+        el.classList.remove('ru-preload-title-shifted', 'ru-preload-title-shifted--ib', 'ru-preload-title-shifted--rel');
       }
     } catch (eResT) {}
   }
@@ -22525,63 +22553,82 @@
         if (!coveredByParent) shiftTargets.push(tn);
       }
 
-      // Variant A: lift & enlarge title (portrait = adaptive upper-third centered; landscape = left-aligned cinema layout)
+      // Variant A: lift & enlarge title via container CSS variables (immune to ts-preload inline style overwrites on progress ticks)
+      var titleTop = 0;
       var titleBottom = 0;
       var titleLeft = 0;
       if (shiftTargets.length > 0) {
         var unionTop = Infinity;
         var unionLeft = Infinity;
         for (var u = 0; u < shiftTargets.length; u++) {
-          var ur = shiftTargets[u].getBoundingClientRect();
-          if (ur.top < unionTop) unionTop = ur.top;
-          if (ur.left < unionLeft) unionLeft = ur.left;
+          var ur = getRenderedTextRect(shiftTargets[u]);
+          if (ur && ur.top < unionTop) unionTop = ur.top;
+          if (ur && ur.left < unionLeft) unionLeft = ur.left;
         }
-        var targetTopRatio = isCompactLand ? 0.08 : (isLargeLand ? 0.17 : (textLen > 140 ? 0.18 : 0.25));
+        var targetTopRatio = isCompactLand ? 0.04 : (isLargeLand ? 0.08 : (textLen > 140 ? 0.09 : 0.14));
         var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
         var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
         var dy = Math.round(desiredTopAbs - unionTop);
         if (dy > 0) dy = 0; // only lift upward, never push downward
         var dx = 0;
+        var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.055 : 0.06));
         if (isLandscape) {
-          var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.06 : 0.065));
           dx = Math.round(desiredLeftAbs - unionLeft);
         }
 
+        // Capture any stylesheet transform (e.g. translate(-50%, -50%)) before applying our class
+        var baseCompTf = '';
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+          var ct = window.getComputedStyle(shiftTargets[0]).transform;
+          if (ct && ct !== 'none') baseCompTf = ct;
+        }
+        var buildTf = function (x, y) {
+          var shiftStr = 'translate(' + x + 'px, ' + y + 'px) scale(' + targetScale + ')';
+          return baseCompTf ? (shiftStr + ' ' + baseCompTf) : shiftStr;
+        };
+
+        container.style.setProperty('--ru-title-tfo', isLandscape ? 'left top' : 'center top');
+        container.style.setProperty('--ru-title-ta', isLandscape ? 'left' : 'inherit');
+        container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
+
         for (var sIdx = 0; sIdx < shiftTargets.length; sIdx++) {
           var stEl = shiftTargets[sIdx];
-          if (!stEl.hasAttribute('data-ru-orig-tf')) {
-            stEl.setAttribute('data-ru-orig-tf', stEl.style.transform || '');
-            stEl.setAttribute('data-ru-orig-tfo', stEl.style.transformOrigin || '');
-            stEl.setAttribute('data-ru-orig-ta', stEl.style.textAlign || '');
-            stEl.setAttribute('data-ru-orig-disp', stEl.style.display || '');
-          }
           var compDisp = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(stEl).display : '';
-          if (compDisp === 'inline') {
-            stEl.style.setProperty('display', 'inline-block', 'important');
-          }
-          var baseTf = stEl.getAttribute('data-ru-orig-tf') || '';
-          var liftTf = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + targetScale + ')';
+          if (compDisp === 'inline') stEl.classList.add('ru-preload-title-shifted--ib');
           stEl.classList.add('ru-preload-title-shifted');
-          stEl.style.setProperty('transform-origin', isLandscape ? 'left top' : 'center top', 'important');
-          if (isLandscape) stEl.style.setProperty('text-align', 'left', 'important');
-          stEl.style.setProperty('transform', baseTf ? (baseTf + ' ' + liftTf) : liftTf, 'important');
+        }
 
-          // Self-verify: if CSS animation or rule still blocked transform vertical lift, apply relative top/left fallback
-          var verifyRect = stEl.getBoundingClientRect();
+        // Closed-loop self-verification on actual rendered text glyphs (fixes stylesheet translate(-50%,-50%), padding wrappers & blocked transform)
+        var verifyRect = getRenderedTextRect(shiftTargets[0]);
+        if (verifyRect) {
           if (dy < -12 && Math.abs(verifyRect.top - unionTop) < 6) {
-            stEl.style.setProperty('position', 'relative', 'important');
-            stEl.style.setProperty('top', dy + 'px', 'important');
-            if (isLandscape && Math.abs(dx) > 6) stEl.style.setProperty('left', dx + 'px', 'important');
+            container.style.setProperty('--ru-title-top', dy + 'px');
+            container.style.setProperty('--ru-title-left', (isLandscape ? dx : 0) + 'px');
+            for (var rIdx = 0; rIdx < shiftTargets.length; rIdx++) {
+              shiftTargets[rIdx].classList.add('ru-preload-title-shifted--rel');
+            }
+          } else {
+            var errY = Math.round(desiredTopAbs - verifyRect.top);
+            var errX = isLandscape ? Math.round(desiredLeftAbs - verifyRect.left) : 0;
+            if (Math.abs(errY) > 5 || Math.abs(errX) > 5) {
+              dx += errX;
+              dy += errY;
+              container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
+            }
           }
         }
 
-        // Re-measure actual rendered title rect after lift/scale
+        // Re-measure actual rendered text rect after lift/scale
+        titleTop = Infinity;
         titleLeft = Infinity;
         for (var mIdx = 0; mIdx < shiftTargets.length; mIdx++) {
-          var mr = shiftTargets[mIdx].getBoundingClientRect();
+          var mr = getRenderedTextRect(shiftTargets[mIdx]);
+          if (!mr) continue;
+          if (mr.top < titleTop) titleTop = mr.top;
           if (mr.bottom > titleBottom) titleBottom = mr.bottom;
           if (mr.left < titleLeft) titleLeft = mr.left;
         }
+        if (!isFinite(titleTop)) titleTop = 0;
         if (!isFinite(titleLeft)) titleLeft = 0;
       }
 
@@ -22598,7 +22645,7 @@
         boxEl.style.left = '';
       }
 
-      var gapBelowTitle = isCompactLand ? 10 : (isLargeLand ? 20 : 18);
+      var gapBelowTitle = isCompactLand ? 8 : (isLargeLand ? 16 : 14);
       var safeTop = titleBottom > cRect.top
         ? Math.round(titleBottom - cRect.top + gapBelowTitle)
         : Math.round(cRect.height * (isLandscape ? 0.34 : 0.42));
@@ -22625,6 +22672,7 @@
       }
       var titleWasShifted = shiftTargets.length > 0;
       boxEl.setAttribute('data-ru-title-shifted', titleWasShifted ? '1' : '0');
+      if (titleWasShifted && titleTop > 0) boxEl.setAttribute('data-ru-title-expected-top', String(Math.round(titleTop)));
       if (!titleWasShifted) {
         var firstSeenAt = Number(boxEl.getAttribute('data-ru-mounted-at')) || Date.now();
         if (!boxEl.getAttribute('data-ru-mounted-at')) boxEl.setAttribute('data-ru-mounted-at', String(firstSeenAt));
@@ -22637,7 +22685,7 @@
       boxEl.style.visibility = '';
       boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
       boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C') + ':' + (titleWasShifted ? 'T1' : 'T0'));
-    } catch (eLay) {}
+    } catch (eLay) { if (typeof logSilentError === 'function') logSilentError('preload.layout', eLay); }
   }
 
   function ensurePreloadRecapMutationGuard() {
@@ -22716,7 +22764,15 @@
         if (existing && existing.parentNode === liveContainer && existing.getAttribute('data-ru-recap-sig') === sig) {
           var curRect = typeof liveContainer.getBoundingClientRect === 'function' ? liveContainer.getBoundingClientRect() : null;
           var curVp = curRect ? (Math.round(curRect.width / 8) + 'x' + Math.round(curRect.height / 8)) : '';
-          var isShiftedDone = existing.getAttribute('data-ru-title-shifted') === '1' && !!liveContainer.querySelector('.ru-preload-title-shifted');
+          var liveShifted = liveContainer.querySelector('.ru-preload-title-shifted');
+          var isShiftedDone = existing.getAttribute('data-ru-title-shifted') === '1' && !!liveShifted;
+          if (isShiftedDone && liveShifted) {
+            var expTop = Number(existing.getAttribute('data-ru-title-expected-top'));
+            var liveRect = getRenderedTextRect(liveShifted);
+            if (isFinite(expTop) && expTop > 0 && liveRect && Math.abs(liveRect.top - expTop) > 20) {
+              isShiftedDone = false;
+            }
+          }
           if (curVp && existing.getAttribute('data-ru-layout-vp') === curVp && isShiftedDone) {
             return;
           }
@@ -22757,7 +22813,7 @@
           } catch (eOv) {}
         }, function () {});
       }
-    } catch (ePreloadRecap) {}
+    } catch (ePreloadRecap) { if (typeof logSilentError === 'function') logSilentError('preload.mount', ePreloadRecap); }
   }
 
   function startTorrServerPreloadRecapWatcher(explicitCard, explicitSeason, explicitEpisode) {
@@ -22770,6 +22826,12 @@
       }
       var startedAt = Date.now();
       var sawPreload = false;
+      var scheduleNext = function () {
+        if (mySession !== preloadRecapSessionId) return;
+        var boxNow = (typeof document !== 'undefined') ? document.getElementById('ru-preload-recap-overlay') : null;
+        var isStable = !!(sawPreload && boxNow && boxNow.getAttribute('data-ru-title-shifted') === '1');
+        preloadRecapWatchTimer = setTimeout(tick, isStable ? 650 : 200);
+      };
       var tick = function () {
         try {
           if (mySession !== preloadRecapSessionId) return;
@@ -22791,22 +22853,27 @@
             );
           } else if (sawPreload) {
             removeTorrServerPreloadRecap();
+            return;
           }
-        } catch (eTick) {}
+        } catch (eTick) {
+          if (typeof logSilentError === 'function') logSilentError('preload.watchTick', eTick);
+        }
+        scheduleNext();
       };
       tick();
-      preloadRecapWatchTimer = setInterval(tick, 200);
-    } catch (eWatch) {}
+    } catch (eWatch) { if (typeof logSilentError === 'function') logSilentError('preload.watchStart', eWatch); }
   }
 
   function inspectTorrentPreloadStatus() {
     try {
       if (typeof window.$ !== 'function') return { hasProgress: false, hasError: false };
-      var txt = String(window.$('.torrent-preload, .modal .modal__body').text() || '');
+      var livePreloadEl = (typeof findVisibleTorrServerPreloadContainer === 'function') ? findVisibleTorrServerPreloadContainer() : null;
+      var txt = livePreloadEl ? String(window.$(livePreloadEl).text() || '') : '';
+      if (!txt) txt = String(window.$('.torrent-preload, .modal .modal__body').text() || '');
       var hasProgress = (
         /[1-9]\d*\s*(?:пир|сид|peer|seed)/i.test(txt) ||
-        /(?:пиры|peers|сиды|seeds)\s*[:\-]?\s*[1-9]/i.test(txt) ||
-        /[1-9]\d*(?:[.,]\d+)?\s*(?:кб|мб|гб|kb|mb|gb|kib|mib)/i.test(txt) ||
+        /(?:пиры|peers|сиды|seeds)\s*[:\-•]?\s*[1-9]/i.test(txt) ||
+        /[1-9]\d*(?:[.,]\d+)?\s*(?:кб|мб|гб|kb|mb|gb|kib|mib|мбит|кбит|mbps|kbps)/i.test(txt) ||
         /[1-9]\d*\s*%/.test(txt)
       );
       var hasError = /(?:ошибка|error|не удалось|нет ответа|timeout|таймаут|failed)/i.test(txt);
@@ -36476,9 +36543,15 @@
             if (m.addedNodes && m.addedNodes.length) {
               for (var j = 0; j < m.addedNodes.length; j++) {
                 var n = m.addedNodes[j];
-                if (n && n.nodeType === 1 && n.classList && (n.classList.contains('settings') || (n.classList.contains('settings-folder') && !n.hasAttribute('data-ru-hidden-setting')) || (typeof n.querySelector === 'function' && n.querySelector('.settings-folder:not([data-ru-hidden-setting])')))) {
-                  relevant = true;
-                  break;
+                if (n && n.nodeType === 1 && n.classList) {
+                  var isSettingsNode = n.classList.contains('settings') || (n.classList.contains('settings-folder') && !n.hasAttribute('data-ru-hidden-setting'));
+                  if (!isSettingsNode && (n.classList.contains('settings__body') || n.classList.contains('settings__content') || (typeof n.className === 'string' && n.className.indexOf('settings') !== -1))) {
+                    isSettingsNode = !!(typeof n.querySelector === 'function' && n.querySelector('.settings-folder:not([data-ru-hidden-setting])'));
+                  }
+                  if (isSettingsNode) {
+                    relevant = true;
+                    break;
+                  }
                 }
               }
             }
@@ -36494,7 +36567,7 @@
         obs.observe(document.body, { childList: true, subtree: false });
         window.__ru_settings_mut_obs = obs;
       }
-    } catch (eSimp) {}
+    } catch (eSimp) { if (typeof logSilentError === 'function') logSilentError('rightSettingsSimplifier', eSimp); }
   }
 
   function installTorShareSettingsBackGuard() {
