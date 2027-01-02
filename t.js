@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.194';
+  var PLUGIN_VER = 'v0.99.196';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10080;
+  var PLUGIN_VER_NUM = 10082;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.194';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10080;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.196';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10082;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6524,13 +6524,23 @@
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line, .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
-        '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(86%, 40em); z-index: 6; padding: 0.25em 0.6em; background: none; border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
-        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 40em; max-height: none !important; margin: 0.7em auto 0.2em; }\n' +
-        '.ru-preload-recap-box__title { font-size: 0.78em; font-weight: 700; color: rgba(250, 204, 21, 0.92); letter-spacing: 0.08em; margin-bottom: 0.36em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.95); }\n' +
-        '.ru-preload-recap-box__text { font-size: 0.95em; font-weight: 400; line-height: 1.44; color: rgba(255, 255, 255, 0.9); text-shadow: 0 2px 12px rgba(0,0,0,0.96), 0 0 24px rgba(0,0,0,0.75); white-space: normal; word-wrap: break-word; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: 0.72em; margin-bottom: 0.25em; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: 0.84em; line-height: 1.35; }\n' +
+        '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(88%, 42em); z-index: 6; padding: 0.35em 0.65em; background: radial-gradient(ellipse at center, rgba(6, 10, 18, 0.42) 0%, rgba(6, 10, 18, 0.14) 68%, transparent 100%); border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
+        '.ru-preload-recap-box--left { transform: none; text-align: left; padding: 0.3em 0.5em 0.3em 0; background: none; }\n' +
+        '.ru-preload-recap-box--tv { width: min(64%, 42em); }\n' +
+        '.ru-preload-recap-box--land-sm { width: min(84%, 40em); }\n' +
+        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 42em; max-height: none !important; margin: 0.7em auto 0.2em; background: none; }\n' +
+        '.ru-preload-recap-box__title { font-size: 0.86em; font-weight: 700; color: rgba(250, 204, 21, 0.94); letter-spacing: 0.08em; margin-bottom: 0.42em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
+        '.ru-preload-recap-box__text { font-size: 1.14em; font-weight: 400; line-height: 1.48; color: rgba(255, 255, 255, 0.94); text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 28px rgba(0,0,0,0.78); white-space: normal; word-wrap: break-word; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__title { font-size: 0.9em; margin-bottom: 0.48em; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__text { font-size: 1.22em; line-height: 1.5; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__title { font-size: 0.8em; margin-bottom: 0.3em; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__text { font-size: 1.04em; line-height: 1.4; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: 0.78em; margin-bottom: 0.28em; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: 0.96em; line-height: 1.38; }\n' +
+        '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: 0.9em; line-height: 1.34; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
+        '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.42) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
+        '.ru-preload-title-shifted { transition: none !important; will-change: transform; }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
         '@media (orientation: portrait) { body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
@@ -22407,9 +22417,25 @@
     return !!findVisibleTorrServerPreloadContainer();
   }
 
+  function resetShiftedPreloadTitles(container) {
+    try {
+      if (!container || typeof container.querySelectorAll !== 'function') return;
+      if (container.classList) container.classList.remove('ru-preload-scrim-left');
+      var shifted = container.querySelectorAll('.ru-preload-title-shifted');
+      for (var i = 0; i < shifted.length; i++) {
+        var el = shifted[i];
+        el.classList.remove('ru-preload-title-shifted');
+        el.style.transform = el.getAttribute('data-ru-orig-tf') || '';
+        el.style.transformOrigin = el.getAttribute('data-ru-orig-tfo') || '';
+        el.style.textAlign = el.getAttribute('data-ru-orig-ta') || '';
+      }
+    } catch (eResT) {}
+  }
+
   function layoutPreloadRecapInContainer(container, boxEl, titleHint) {
     try {
       if (!container || !boxEl || typeof container.getBoundingClientRect !== 'function') return;
+      resetShiftedPreloadTitles(container);
       var cRect = container.getBoundingClientRect();
       var vw = (typeof window !== 'undefined' && window.innerWidth) ? window.innerWidth : cRect.width;
       var vh = (typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : cRect.height;
@@ -22418,25 +22444,31 @@
       // Classic compact modal (.modal__body): render naturally in document flow without absolute positioning
       if (container.classList && container.classList.contains('modal__body') && vh > 0 && cRect.height < vh * 0.65) {
         boxEl.classList.add('ru-preload-recap-box--flow');
-        boxEl.classList.remove('ru-preload-recap-box--compact');
-        boxEl.classList.remove('ru-preload-recap-box--clipped');
+        boxEl.classList.remove('ru-preload-recap-box--left', 'ru-preload-recap-box--tv', 'ru-preload-recap-box--land-sm', 'ru-preload-recap-box--compact', 'ru-preload-recap-box--clipped');
         boxEl.style.top = '';
+        boxEl.style.left = '';
         boxEl.style.maxHeight = '';
         boxEl.style.display = '';
         boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
         return;
       }
 
-      boxEl.classList.remove('ru-preload-recap-box--flow');
+      boxEl.classList.remove('ru-preload-recap-box--flow', 'ru-preload-recap-box--left', 'ru-preload-recap-box--tv', 'ru-preload-recap-box--land-sm', 'ru-preload-recap-box--compact', 'ru-preload-recap-box--clipped');
       if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
         var cPos = window.getComputedStyle(container).position;
         if (cPos === 'static') container.style.position = 'relative';
       }
 
-      // Measure real title bottom & bottom status pill top inside Lampa's preload container
+      var isLandscape = cRect.width >= cRect.height;
+      var isCompactLand = isLandscape && cRect.height <= 480;
+      var isLargeLand = isLandscape && cRect.height > 480;
+      var textLen = String((boxEl.querySelector('.ru-preload-recap-box__text') || {}).textContent || '').length;
+
+      // Measure real title nodes & bottom status pill inside Lampa's preload container
       var normHint = String(titleHint || '').replace(/\s+/g, ' ').trim().toLowerCase();
-      var titleBottom = 0;
+      var titleNodes = [];
       var statsTop = 0;
+      var statsEl = null;
       var statsRe = /(?:Мбит\/с|Mbps|Кбит\/с|МБ\s*\/|MB\s*\/|Сиды|Seeds|\d+\s*%)/i;
       var nodes = container.querySelectorAll('*');
       for (var i = 0; i < nodes.length; i++) {
@@ -22449,29 +22481,106 @@
         var rawTxt = String(n.textContent || '').replace(/\s+/g, ' ').trim();
         if (!rawTxt || rawTxt.length > 260) continue;
 
-        // Bottom stats bar/pill
         if (r.top >= cRect.top + cRect.height * 0.55 && r.height < cRect.height * 0.35 && statsRe.test(rawTxt)) {
-          if (!statsTop || r.top < statsTop) statsTop = r.top;
+          if (!statsTop || r.top < statsTop) {
+            statsTop = r.top;
+            statsEl = n;
+          }
           continue;
         }
 
-        // Centered movie/series title (handles 1-line, 2-line, and dual-layer wipe titles)
-        if (r.top >= cRect.top + cRect.height * 0.12 && r.bottom <= cRect.top + cRect.height * 0.78) {
+        if (r.top >= cRect.top + cRect.height * 0.08 && r.bottom <= cRect.top + cRect.height * 0.78) {
           var lowerTxt = rawTxt.toLowerCase();
           var isTitleMatch = !!(normHint && (lowerTxt === normHint || (normHint.length >= 4 && lowerTxt.indexOf(normHint) !== -1 && rawTxt.length <= normHint.length + 32)));
           if (!isTitleMatch && typeof window.getComputedStyle === 'function') {
             var fz = parseFloat(window.getComputedStyle(n).fontSize) || 0;
             if (fz >= 20 && !statsRe.test(rawTxt) && n.children.length <= 2) isTitleMatch = true;
           }
-          if (isTitleMatch && r.bottom > titleBottom) {
-            titleBottom = r.bottom;
+          if (isTitleMatch) {
+            titleNodes.push(n);
           }
         }
       }
 
+      // Deduplicate nested title nodes (keep outermost wrappers strictly inside container that don't contain statsEl/boxEl)
+      var shiftTargets = [];
+      for (var ti = 0; ti < titleNodes.length; ti++) {
+        var tn = titleNodes[ti];
+        if (tn === container || (statsEl && tn.contains(statsEl)) || tn.contains(boxEl)) continue;
+        var coveredByParent = false;
+        for (var tj = 0; tj < titleNodes.length; tj++) {
+          if (ti !== tj && titleNodes[tj] !== container && !(statsEl && titleNodes[tj].contains(statsEl)) && !titleNodes[tj].contains(boxEl) && titleNodes[tj].contains(tn)) {
+            coveredByParent = true;
+            break;
+          }
+        }
+        if (!coveredByParent) shiftTargets.push(tn);
+      }
+
+      // Variant A: lift & enlarge title (portrait = adaptive upper-third centered; landscape = left-aligned cinema layout)
+      var titleBottom = 0;
+      var titleLeft = 0;
+      if (shiftTargets.length > 0) {
+        var unionTop = Infinity;
+        var unionLeft = Infinity;
+        for (var u = 0; u < shiftTargets.length; u++) {
+          var ur = shiftTargets[u].getBoundingClientRect();
+          if (ur.top < unionTop) unionTop = ur.top;
+          if (ur.left < unionLeft) unionLeft = ur.left;
+        }
+        var targetTopRatio = isCompactLand ? 0.13 : (isLargeLand ? 0.20 : (textLen > 170 ? 0.22 : 0.30));
+        var targetScale = isCompactLand ? 1.12 : (isLargeLand ? 1.20 : 1.18);
+        var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
+        var dy = Math.round(desiredTopAbs - unionTop);
+        if (dy > 0) dy = 0; // only lift upward, never push downward
+        var dx = 0;
+        if (isLandscape) {
+          var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.065 : 0.07));
+          dx = Math.round(desiredLeftAbs - unionLeft);
+        }
+
+        for (var sIdx = 0; sIdx < shiftTargets.length; sIdx++) {
+          var stEl = shiftTargets[sIdx];
+          if (!stEl.hasAttribute('data-ru-orig-tf')) {
+            stEl.setAttribute('data-ru-orig-tf', stEl.style.transform || '');
+            stEl.setAttribute('data-ru-orig-tfo', stEl.style.transformOrigin || '');
+            stEl.setAttribute('data-ru-orig-ta', stEl.style.textAlign || '');
+          }
+          var baseTf = stEl.getAttribute('data-ru-orig-tf') || '';
+          var liftTf = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + targetScale + ')';
+          stEl.classList.add('ru-preload-title-shifted');
+          stEl.style.transformOrigin = isLandscape ? 'left top' : 'center top';
+          if (isLandscape) stEl.style.textAlign = 'left';
+          stEl.style.transform = baseTf ? (baseTf + ' ' + liftTf) : liftTf;
+        }
+
+        // Re-measure actual rendered title rect after lift/scale
+        titleLeft = Infinity;
+        for (var mIdx = 0; mIdx < shiftTargets.length; mIdx++) {
+          var mr = shiftTargets[mIdx].getBoundingClientRect();
+          if (mr.bottom > titleBottom) titleBottom = mr.bottom;
+          if (mr.left < titleLeft) titleLeft = mr.left;
+        }
+        if (!isFinite(titleLeft)) titleLeft = 0;
+      }
+
+      // Anchor description strictly to the actual rendered title coordinates (zero misalignment)
+      var useLeftMode = !!(isLandscape && titleLeft > 0 && (titleLeft - cRect.left) < cRect.width * 0.24);
+      if (isLargeLand) boxEl.classList.add('ru-preload-recap-box--tv');
+      else if (isCompactLand) boxEl.classList.add('ru-preload-recap-box--land-sm');
+
+      if (useLeftMode) {
+        boxEl.classList.add('ru-preload-recap-box--left');
+        boxEl.style.left = Math.max(16, Math.round(titleLeft - cRect.left)) + 'px';
+        if (container.classList) container.classList.add('ru-preload-scrim-left');
+      } else {
+        boxEl.style.left = '';
+      }
+
+      var gapBelowTitle = isCompactLand ? 12 : (isLargeLand ? 20 : 18);
       var safeTop = titleBottom > cRect.top
-        ? Math.round(titleBottom - cRect.top + 14)
-        : Math.round(cRect.height * 0.56);
+        ? Math.round(titleBottom - cRect.top + gapBelowTitle)
+        : Math.round(cRect.height * (isLandscape ? 0.34 : 0.42));
       var safeBottomLimit = statsTop > cRect.top
         ? Math.round(statsTop - cRect.top - 16)
         : Math.round(cRect.height - Math.max(76, cRect.height * 0.13));
@@ -22485,10 +22594,8 @@
       boxEl.style.display = '';
       boxEl.style.top = safeTop + 'px';
       boxEl.style.maxHeight = availableH + 'px';
-      boxEl.classList.remove('ru-preload-recap-box--compact');
-      boxEl.classList.remove('ru-preload-recap-box--clipped');
 
-      // Step 1: full text at normal size; Step 2: compact size if slightly taller; Step 3: soft mask fade ONLY if still taller
+      // Adaptive fit: full large text -> compact step -> soft fade ONLY if genuinely overflowing
       if (boxEl.scrollHeight > availableH + 2) {
         boxEl.classList.add('ru-preload-recap-box--compact');
         if (boxEl.scrollHeight > availableH + 2) {
@@ -22496,7 +22603,7 @@
         }
       }
       boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
-      boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH);
+      boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C'));
     } catch (eLay) {}
   }
 
@@ -22632,7 +22739,11 @@
       var tick = function () {
         try {
           if (mySession !== preloadRecapSessionId) return;
-          if (isVideoActivelyPlayingNow() || (Date.now() - startedAt > 25000)) {
+          if (isVideoActivelyPlayingNow()) {
+            removeTorrServerPreloadRecap();
+            return;
+          }
+          if (!sawPreload && (Date.now() - startedAt > 15000)) {
             removeTorrServerPreloadRecap();
             return;
           }
