@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.205';
+  var PLUGIN_VER = 'v0.99.206';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10091;
+  var PLUGIN_VER_NUM = 10092;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.205';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10091;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.206';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10092;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6548,7 +6548,7 @@
         '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(12px, 1.55vw, 14.5px); line-height: 1.35; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
         '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.74) 0%, rgba(4, 8, 16, 0.44) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
-        '.ru-preload-scrim-portrait::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(to bottom, rgba(4, 8, 16, 0.78) 0%, rgba(4, 8, 16, 0.28) 48%, rgba(4, 8, 16, 0.68) 100%); pointer-events: none; z-index: 1; }\n' +
+        '.ru-preload-scrim-portrait::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(to bottom, rgba(4, 8, 16, 0.14) 0%, rgba(4, 8, 16, 0.24) 32%, rgba(4, 8, 16, 0.72) 56%, rgba(4, 8, 16, 0.90) 82%, rgba(4, 8, 16, 0.95) 100%); pointer-events: none; z-index: 1; }\n' +
         '.ru-preload-title-noanim { animation: none !important; -webkit-animation: none !important; transition: none !important; }\n' +
         '.ru-preload-title-shifted { animation: none !important; -webkit-animation: none !important; transition: none !important; will-change: transform; transform: var(--ru-title-tf, none) !important; transform-origin: var(--ru-title-tfo, center top) !important; text-align: var(--ru-title-ta, inherit) !important; }\n' +
         '.ru-preload-title-shifted--ib { display: inline-block !important; }\n' +
@@ -7594,11 +7594,13 @@
 
   function parsePlaybackSeasonEpisode(obj) {
     if (!obj || typeof obj !== 'object') return null;
-    var sNum = Number(obj.season || (obj.episode_data && obj.episode_data.season_number) || 0) || 0;
-    var eNum = Number(obj.episode || (obj.episode_data && obj.episode_data.episode_number) || 0) || 0;
+    var sNum = Number(obj.season || obj.season_number || (obj.episode_data && obj.episode_data.season_number) || 0) || 0;
+    var eNum = Number(obj.episode || obj.episode_number || (obj.episode_data && obj.episode_data.episode_number) || 0) || 0;
     if (sNum > 0 && eNum > 0) return { season: sNum, episode: eNum };
 
-    var texts = [obj.title, obj.name, obj.file, obj.url];
+    var decodedUrl = '';
+    try { decodedUrl = obj.url ? decodeURIComponent(String(obj.url)) : ''; } catch (eDec) { decodedUrl = String(obj.url || ''); }
+    var texts = [obj.title, obj.name, obj.file, decodedUrl];
     for (var i = 0; i < texts.length; i++) {
       var str = String(texts[i] || '');
       if (!str) continue;
@@ -7611,6 +7613,19 @@
       m = str.match(/(?:серия|эпизод|episode|ep\.?)\s*(\d{1,3})[^\d]{0,16}(?:сезон|season)\s*(\d{1,2})/i);
       if (m) return { season: parseInt(m[2], 10), episode: parseInt(m[1], 10) };
     }
+    // Односезонные русские раздачи без явного S01 (например, "Серия 01", "01 серия", "Эпизод 2", "E01")
+    for (var j = 0; j < texts.length; j++) {
+      var str2 = String(texts[j] || '');
+      if (!str2) continue;
+      var m2 = str2.match(/(?:серия|эпизод|episode|ep\.?)\s*#?\s*(\d{1,3})(?:[^\d]|$)/i)
+        || str2.match(/(?:^|[^\d])(\d{1,3})\s*(?:серия|серии|эпизод)(?:[^а-яa-z0-9]|$)/i)
+        || str2.match(/(?:^|[^a-z0-9])E(\d{1,3})(?:[^a-z0-9]|$)/i);
+      if (m2) {
+        var epOnly = parseInt(m2[1], 10);
+        if (epOnly > 0 && epOnly <= 300) return { season: sNum > 0 ? sNum : 1, episode: epOnly };
+      }
+    }
+    if (eNum > 0) return { season: sNum > 0 ? sNum : 1, episode: eNum };
     return null;
   }
 
@@ -19069,6 +19084,12 @@
 
     var out = {};
     var keptTs = {};
+    var recentTsCutoff = now - (7 * 24 * 60 * 60 * 1000);
+    for (var tk in tsMap) {
+      if (!Object.prototype.hasOwnProperty.call(tsMap, tk)) continue;
+      var tvTs = Number(tsMap[tk]) || 0;
+      if (tvTs >= recentTsCutoff) keptTs[tk] = tvTs;
+    }
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
       out[e.k] = { time: e.time, duration: e.duration, percent: e.percent, _ts: e._ts };
@@ -22592,152 +22613,261 @@
         if (!coveredByParent) shiftTargets.push(tn);
       }
 
-      // Variant A: lift & enlarge title via container CSS variables (immune to ts-preload inline style overwrites on progress ticks)
-      var titleTop = 0;
-      var titleBottom = 0;
-      var titleLeft = 0;
-      if (shiftTargets.length > 0) {
-        // Stop any CSS @keyframes pulse animation (e.g. .media-loading__mark) BEFORE measuring geometry & computed transform
-        for (var nIdx = 0; nIdx < shiftTargets.length; nIdx++) {
-          shiftTargets[nIdx].classList.add('ru-preload-title-noanim');
+      // Safe-area insets (notches / status bar) + bottom limit right above TorrServer status pill
+      var satPx = 0, salPx = 0;
+      try {
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' && document && document.documentElement) {
+          var rootCs = window.getComputedStyle(document.documentElement);
+          satPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sat')) || 0));
+          salPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sal')) || 0));
         }
-        var unionTop = Infinity;
-        var unionLeft = Infinity;
-        for (var u = 0; u < shiftTargets.length; u++) {
-          var ur = getRenderedTextRect(shiftTargets[u]);
-          if (ur && ur.top < unionTop) unionTop = ur.top;
-          if (ur && ur.left < unionLeft) unionLeft = ur.left;
-        }
-        var satPx = 0, salPx = 0;
-        try {
-          if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' && document && document.documentElement) {
-            var rootCs = window.getComputedStyle(document.documentElement);
-            satPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sat')) || 0));
-            salPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sal')) || 0));
-          }
-        } catch (eSat) {}
-        var targetTopRatio = isCompactLand ? 0.045 : (isLargeLand ? 0.055 : 0.045);
-        var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
-        var desiredTopAbs = cRect.top + Math.round(satPx) + Math.max(isCompactLand ? 14 : 20, Math.round(cRect.height * targetTopRatio));
-        var dy = Math.round(desiredTopAbs - unionTop);
-        if (dy > 0) dy = 0; // only lift upward, never push downward
-        var dx = 0;
-        var desiredLeftAbs = cRect.left + Math.round(salPx) + Math.round(cRect.width * (isCompactLand ? 0.055 : 0.06));
-        if (isLandscape) {
-          dx = Math.round(desiredLeftAbs - unionLeft);
-        }
-
-        // Capture any stylesheet transform (e.g. translate(-50%, -50%)) before applying our class
-        var baseCompTf = '';
-        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
-          var ct = window.getComputedStyle(shiftTargets[0]).transform;
-          if (ct && ct !== 'none') baseCompTf = ct;
-        }
-        var buildTf = function (x, y) {
-          var shiftStr = 'translate(' + x + 'px, ' + y + 'px) scale(' + targetScale + ')';
-          return baseCompTf ? (shiftStr + ' ' + baseCompTf) : shiftStr;
-        };
-
-        container.style.setProperty('--ru-title-tfo', isLandscape ? 'left top' : 'center top');
-        container.style.setProperty('--ru-title-ta', isLandscape ? 'left' : 'inherit');
-        container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
-
-        for (var sIdx = 0; sIdx < shiftTargets.length; sIdx++) {
-          var stEl = shiftTargets[sIdx];
-          var compDisp = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(stEl).display : '';
-          if (compDisp === 'inline') stEl.classList.add('ru-preload-title-shifted--ib');
-          stEl.classList.add('ru-preload-title-shifted');
-        }
-
-        // Closed-loop self-verification on actual rendered text glyphs (fixes stylesheet translate(-50%,-50%), padding wrappers & blocked transform)
-        var verifyRect = getRenderedTextRect(shiftTargets[0]);
-        if (verifyRect) {
-          if (dy < -12 && Math.abs(verifyRect.top - unionTop) < 6) {
-            container.style.setProperty('--ru-title-top', dy + 'px');
-            container.style.setProperty('--ru-title-left', (isLandscape ? dx : 0) + 'px');
-            for (var rIdx = 0; rIdx < shiftTargets.length; rIdx++) {
-              shiftTargets[rIdx].classList.add('ru-preload-title-shifted--rel');
-            }
-          } else {
-            var errY = Math.round(desiredTopAbs - verifyRect.top);
-            var errX = isLandscape ? Math.round(desiredLeftAbs - verifyRect.left) : 0;
-            if (Math.abs(errY) > 5 || Math.abs(errX) > 5) {
-              dx += errX;
-              dy += errY;
-              container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
-            }
-          }
-        }
-
-        // Re-measure actual rendered text rect after lift/scale
-        titleTop = Infinity;
-        titleLeft = Infinity;
-        for (var mIdx = 0; mIdx < shiftTargets.length; mIdx++) {
-          var mr = getRenderedTextRect(shiftTargets[mIdx]);
-          if (!mr) continue;
-          if (mr.top < titleTop) titleTop = mr.top;
-          if (mr.bottom > titleBottom) titleBottom = mr.bottom;
-          if (mr.left < titleLeft) titleLeft = mr.left;
-        }
-        if (!isFinite(titleTop)) titleTop = 0;
-        if (!isFinite(titleLeft)) titleLeft = 0;
-      }
-
-      // Anchor description strictly to the actual rendered title coordinates (zero misalignment)
-      var useLeftMode = !!(isLandscape && titleLeft > 0 && (titleLeft - cRect.left) <= cRect.width * 0.14);
-      if (isLargeLand) boxEl.classList.add('ru-preload-recap-box--tv');
-      else if (isCompactLand) boxEl.classList.add('ru-preload-recap-box--land-sm');
-
-      if (useLeftMode) {
-        boxEl.classList.add('ru-preload-recap-box--left');
-        boxEl.style.left = Math.max(16, Math.round(titleLeft - cRect.left)) + 'px';
-        if (container.classList) container.classList.add('ru-preload-scrim-left');
-      } else {
-        boxEl.style.left = '';
-        if (container.classList) container.classList.add('ru-preload-scrim-portrait');
-      }
-
-      var gapBelowTitle = isCompactLand ? 14 : (isLargeLand ? 22 : 20);
-      var safeTop = titleBottom > cRect.top
-        ? Math.round(titleBottom - cRect.top + gapBelowTitle)
-        : Math.round(cRect.height * (isLandscape ? 0.34 : 0.42));
+      } catch (eSat) {}
       var safeBottomLimit = statsTop > cRect.top
         ? Math.round(statsTop - cRect.top - 16)
         : Math.round(cRect.height - Math.max(76, cRect.height * 0.13));
-      var availableH = Math.max(0, safeBottomLimit - safeTop);
 
-      if (availableH < 44) {
-        boxEl.style.display = 'none';
-        return;
-      }
-
-      boxEl.style.display = '';
-      boxEl.style.top = safeTop + 'px';
-      boxEl.style.maxHeight = availableH + 'px';
-
-      // Restore full text before re-measuring (important after portrait <-> landscape rotation)
+      // Helper: restore full text and adaptively fit boxEl within maxH (full -> compact -> sentence trim -> fade)
       var txtNodeEl = boxEl.querySelector('.ru-preload-recap-box__text');
       var fullRawText = txtNodeEl ? String(txtNodeEl.getAttribute('data-ru-full-text') || txtNodeEl.textContent || '') : '';
-      if (txtNodeEl && fullRawText && txtNodeEl.textContent !== fullRawText) txtNodeEl.textContent = fullRawText;
-
-      // Adaptive fit: full text -> compact step -> clean sentence-boundary trim -> soft fade safety net
-      if (boxEl.scrollHeight > availableH + 2) {
-        boxEl.classList.add('ru-preload-recap-box--compact');
-        if (boxEl.scrollHeight > availableH + 2 && txtNodeEl && fullRawText.length > 90) {
-          var sents = fullRawText.match(/[^.!?]+[.!?]+(?:\s+|$)/g);
-          if (sents && sents.length > 1) {
-            var trimmedOk = false;
-            for (var sc = sents.length - 1; sc >= 1; sc--) {
-              var cand = sents.slice(0, sc).join('').trim();
-              if (cand.length < 40) break;
-              txtNodeEl.textContent = cand;
-              if (boxEl.scrollHeight <= availableH + 2) { trimmedOk = true; break; }
+      function fitRecapBoxToHeight(maxH) {
+        boxEl.classList.remove('ru-preload-recap-box--compact', 'ru-preload-recap-box--clipped');
+        if (txtNodeEl && fullRawText && txtNodeEl.textContent !== fullRawText) txtNodeEl.textContent = fullRawText;
+        boxEl.style.maxHeight = maxH + 'px';
+        if (boxEl.scrollHeight > maxH + 2) {
+          boxEl.classList.add('ru-preload-recap-box--compact');
+          if (boxEl.scrollHeight > maxH + 2 && txtNodeEl && fullRawText.length > 90) {
+            var sents = fullRawText.match(/[^.!?]+[.!?]+(?:\s+|$)/g);
+            if (sents && sents.length > 1) {
+              var trimmedOk = false;
+              for (var sc = sents.length - 1; sc >= 1; sc--) {
+                var cand = sents.slice(0, sc).join('').trim();
+                if (cand.length < 40) break;
+                txtNodeEl.textContent = cand;
+                if (boxEl.scrollHeight <= maxH + 2) { trimmedOk = true; break; }
+              }
+              if (!trimmedOk) txtNodeEl.textContent = fullRawText;
             }
-            if (!trimmedOk) txtNodeEl.textContent = fullRawText;
+          }
+          if (boxEl.scrollHeight > maxH + 2) {
+            boxEl.classList.add('ru-preload-recap-box--clipped');
           }
         }
-        if (boxEl.scrollHeight > availableH + 2) {
-          boxEl.classList.add('ru-preload-recap-box--clipped');
+      }
+
+      var titleTop = 0;
+      var titleBottom = 0;
+      var titleLeft = 0;
+      var useLeftMode = false;
+      var safeTop = 0;
+      var availableH = 0;
+
+      if (isLandscape) {
+        // LANDSCAPE (UNCHANGED): lift & enlarge title near top-left via CSS variables, anchor description below
+        if (shiftTargets.length > 0) {
+          for (var nIdx = 0; nIdx < shiftTargets.length; nIdx++) {
+            shiftTargets[nIdx].classList.add('ru-preload-title-noanim');
+          }
+          var unionTop = Infinity;
+          var unionLeft = Infinity;
+          for (var u = 0; u < shiftTargets.length; u++) {
+            var ur = getRenderedTextRect(shiftTargets[u]);
+            if (ur && ur.top < unionTop) unionTop = ur.top;
+            if (ur && ur.left < unionLeft) unionLeft = ur.left;
+          }
+          var targetTopRatio = isCompactLand ? 0.045 : 0.055;
+          var targetScale = isCompactLand ? 1.18 : 1.28;
+          var desiredTopAbs = cRect.top + Math.round(satPx) + Math.max(isCompactLand ? 14 : 20, Math.round(cRect.height * targetTopRatio));
+          var dy = Math.round(desiredTopAbs - unionTop);
+          if (dy > 0) dy = 0;
+          var desiredLeftAbs = cRect.left + Math.round(salPx) + Math.round(cRect.width * (isCompactLand ? 0.055 : 0.06));
+          var dx = Math.round(desiredLeftAbs - unionLeft);
+
+          var baseCompTf = '';
+          if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+            var ct = window.getComputedStyle(shiftTargets[0]).transform;
+            if (ct && ct !== 'none') baseCompTf = ct;
+          }
+          var buildTf = function (x, y) {
+            var shiftStr = 'translate(' + x + 'px, ' + y + 'px) scale(' + targetScale + ')';
+            return baseCompTf ? (shiftStr + ' ' + baseCompTf) : shiftStr;
+          };
+
+          container.style.setProperty('--ru-title-tfo', 'left top');
+          container.style.setProperty('--ru-title-ta', 'left');
+          container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
+
+          for (var sIdx = 0; sIdx < shiftTargets.length; sIdx++) {
+            var stEl = shiftTargets[sIdx];
+            var compDisp = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(stEl).display : '';
+            if (compDisp === 'inline') stEl.classList.add('ru-preload-title-shifted--ib');
+            stEl.classList.add('ru-preload-title-shifted');
+          }
+
+          var verifyRect = getRenderedTextRect(shiftTargets[0]);
+          if (verifyRect) {
+            if (dy < -12 && Math.abs(verifyRect.top - unionTop) < 6) {
+              container.style.setProperty('--ru-title-top', dy + 'px');
+              container.style.setProperty('--ru-title-left', dx + 'px');
+              for (var rIdx = 0; rIdx < shiftTargets.length; rIdx++) {
+                shiftTargets[rIdx].classList.add('ru-preload-title-shifted--rel');
+              }
+            } else {
+              var errY = Math.round(desiredTopAbs - verifyRect.top);
+              var errX = Math.round(desiredLeftAbs - verifyRect.left);
+              if (Math.abs(errY) > 5 || Math.abs(errX) > 5) {
+                dx += errX;
+                dy += errY;
+                container.style.setProperty('--ru-title-tf', buildTf(dx, dy));
+              }
+            }
+          }
+
+          titleTop = Infinity;
+          titleLeft = Infinity;
+          for (var mIdx = 0; mIdx < shiftTargets.length; mIdx++) {
+            var mr = getRenderedTextRect(shiftTargets[mIdx]);
+            if (!mr) continue;
+            if (mr.top < titleTop) titleTop = mr.top;
+            if (mr.bottom > titleBottom) titleBottom = mr.bottom;
+            if (mr.left < titleLeft) titleLeft = mr.left;
+          }
+          if (!isFinite(titleTop)) titleTop = 0;
+          if (!isFinite(titleLeft)) titleLeft = 0;
+        }
+
+        useLeftMode = !!(titleLeft > 0 && (titleLeft - cRect.left) <= cRect.width * 0.14);
+        if (isLargeLand) boxEl.classList.add('ru-preload-recap-box--tv');
+        else if (isCompactLand) boxEl.classList.add('ru-preload-recap-box--land-sm');
+
+        if (useLeftMode) {
+          boxEl.classList.add('ru-preload-recap-box--left');
+          boxEl.style.left = Math.max(16, Math.round(titleLeft - cRect.left)) + 'px';
+          if (container.classList) container.classList.add('ru-preload-scrim-left');
+        } else {
+          boxEl.style.left = '';
+          if (container.classList) container.classList.add('ru-preload-scrim-portrait');
+        }
+
+        var gapBelowTitle = isCompactLand ? 14 : 22;
+        safeTop = titleBottom > cRect.top
+          ? Math.round(titleBottom - cRect.top + gapBelowTitle)
+          : Math.round(cRect.height * 0.34);
+        availableH = Math.max(0, safeBottomLimit - safeTop);
+
+        if (availableH < 44) {
+          boxEl.style.display = 'none';
+          return;
+        }
+
+        boxEl.style.display = '';
+        boxEl.style.top = safeTop + 'px';
+        fitRecapBoxToHeight(availableH);
+      } else {
+        // PORTRAIT (BOTTOM-ALIGNED): anchor Title + Meta + О ФИЛЬМЕ + Description to the bottom above the TorrServer pill, keeping top poster art open
+        boxEl.style.left = '';
+        if (container.classList) container.classList.add('ru-preload-scrim-portrait');
+
+        var portraitTopFloor = Math.round(satPx) + 20;
+        var portraitGapBelowTitle = 16;
+        var portraitMaxBoxH = Math.max(120, Math.round((safeBottomLimit - (portraitTopFloor + 96)) * 0.68));
+        if (safeBottomLimit - portraitTopFloor < 64) {
+          boxEl.style.display = 'none';
+          return;
+        }
+
+        boxEl.style.display = '';
+        fitRecapBoxToHeight(portraitMaxBoxH);
+        var measuredBoxH = Math.min(
+          portraitMaxBoxH,
+          Math.ceil(boxEl.scrollHeight || (boxEl.getBoundingClientRect ? boxEl.getBoundingClientRect().height : 0) || 0)
+        );
+        safeTop = Math.max(portraitTopFloor + 76, safeBottomLimit - measuredBoxH);
+        availableH = Math.max(44, safeBottomLimit - safeTop);
+        boxEl.style.top = safeTop + 'px';
+        boxEl.style.maxHeight = availableH + 'px';
+
+        if (shiftTargets.length > 0) {
+          for (var pnIdx = 0; pnIdx < shiftTargets.length; pnIdx++) {
+            shiftTargets[pnIdx].classList.add('ru-preload-title-noanim');
+          }
+          var pUnionTop = Infinity;
+          var pUnionBot = 0;
+          for (var pu = 0; pu < shiftTargets.length; pu++) {
+            var pur = getRenderedTextRect(shiftTargets[pu]);
+            if (pur) {
+              if (pur.top < pUnionTop) pUnionTop = pur.top;
+              if (pur.bottom > pUnionBot) pUnionBot = pur.bottom;
+            }
+          }
+          var pTargetScale = 1.24;
+          var pUnionH = (isFinite(pUnionTop) && pUnionBot > pUnionTop) ? (pUnionBot - pUnionTop) : 48;
+          var pScaledH = Math.round(pUnionH * pTargetScale);
+          var desiredTitleBottomAbs = cRect.top + safeTop - portraitGapBelowTitle;
+          var pDesiredTopAbs = Math.max(cRect.top + portraitTopFloor, desiredTitleBottomAbs - pScaledH);
+          var pDy = isFinite(pUnionTop) ? Math.round(pDesiredTopAbs - pUnionTop) : 0;
+
+          var pBaseCompTf = '';
+          if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+            var pct = window.getComputedStyle(shiftTargets[0]).transform;
+            if (pct && pct !== 'none') pBaseCompTf = pct;
+          }
+          var pBuildTf = function (y) {
+            var shiftStr = 'translate(0px, ' + y + 'px) scale(' + pTargetScale + ')';
+            return pBaseCompTf ? (shiftStr + ' ' + pBaseCompTf) : shiftStr;
+          };
+
+          container.style.setProperty('--ru-title-tfo', 'center top');
+          container.style.setProperty('--ru-title-ta', 'inherit');
+          container.style.setProperty('--ru-title-tf', pBuildTf(pDy));
+
+          for (var psIdx = 0; psIdx < shiftTargets.length; psIdx++) {
+            var pstEl = shiftTargets[psIdx];
+            var pCompDisp = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(pstEl).display : '';
+            if (pCompDisp === 'inline') pstEl.classList.add('ru-preload-title-shifted--ib');
+            pstEl.classList.add('ru-preload-title-shifted');
+          }
+
+          // Closed-loop self-verification on actual rendered text bottom edge (exact 16px gap above boxEl)
+          var pVerifyRect = getRenderedTextRect(shiftTargets[0]);
+          if (pVerifyRect) {
+            if (Math.abs(pDy) > 12 && Math.abs(pVerifyRect.top - pUnionTop) < 6) {
+              container.style.setProperty('--ru-title-top', pDy + 'px');
+              container.style.setProperty('--ru-title-left', '0px');
+              for (var prIdx = 0; prIdx < shiftTargets.length; prIdx++) {
+                shiftTargets[prIdx].classList.add('ru-preload-title-shifted--rel');
+              }
+            } else {
+              var pErrY = Math.round(desiredTitleBottomAbs - pVerifyRect.bottom);
+              var minTopAbs = cRect.top + portraitTopFloor;
+              if (pVerifyRect.top + pErrY < minTopAbs) {
+                pErrY = Math.round(minTopAbs - pVerifyRect.top);
+              }
+              if (Math.abs(pErrY) > 4) {
+                pDy += pErrY;
+                container.style.setProperty('--ru-title-tf', pBuildTf(pDy));
+              }
+            }
+          }
+
+          titleTop = Infinity;
+          titleLeft = Infinity;
+          for (var pmIdx = 0; pmIdx < shiftTargets.length; pmIdx++) {
+            var pmr = getRenderedTextRect(shiftTargets[pmIdx]);
+            if (!pmr) continue;
+            if (pmr.top < titleTop) titleTop = pmr.top;
+            if (pmr.bottom > titleBottom) titleBottom = pmr.bottom;
+            if (pmr.left < titleLeft) titleLeft = pmr.left;
+          }
+          if (!isFinite(titleTop)) titleTop = 0;
+          if (!isFinite(titleLeft)) titleLeft = 0;
+
+          // Edge guard: if title hit top safe floor and still overlaps boxEl, push boxEl down and re-fit
+          if (titleBottom > cRect.top + safeTop - 10) {
+            safeTop = Math.round(titleBottom - cRect.top + 12);
+            availableH = Math.max(44, safeBottomLimit - safeTop);
+            boxEl.style.top = safeTop + 'px';
+            fitRecapBoxToHeight(availableH);
+          }
         }
       }
       var titleWasShifted = shiftTargets.length > 0;
@@ -23399,11 +23529,33 @@
     });
   }
 
+  function lookupTimelineEntry(fv, hash) {
+    var h = String(hash || '');
+    if (!h) return null;
+    var ev = (fv && typeof fv === 'object') ? fv[h] : null;
+    var et = (ev && typeof ev === 'object') ? (Number(ev.time) || 0) : 0;
+    var ed = (ev && typeof ev === 'object') ? (Number(ev.duration) || 0) : 0;
+    var epct = (ev && typeof ev === 'object') ? Math.max(0, Math.min(100, Number(ev.percent) || (ed > 0 ? (et / ed) * 100 : 0))) : 0;
+    if (et <= 0 && epct <= 0 && window.Lampa && Lampa.Timeline && typeof Lampa.Timeline.view === 'function') {
+      try {
+        var tv = Lampa.Timeline.view(h);
+        if (tv && typeof tv === 'object') {
+          var tt = Number(tv.time) || 0;
+          var td = Number(tv.duration) || 0;
+          var tp = Math.max(0, Math.min(100, Number(tv.percent) || (td > 0 ? (tt / td) * 100 : 0)));
+          if (tt > 0 || tp > 0) return { time: tt, duration: td, percent: tp };
+        }
+      } catch (eLv) {}
+    }
+    if (!ev || typeof ev !== 'object') return null;
+    return { time: et, duration: ed, percent: epct };
+  }
+
   function resolveWatchingCardProgress(card) {
     try {
       if (!card || !card.id || !window.Lampa || !Lampa.Utils || typeof Lampa.Utils.hash !== 'function') return null;
       var fv = readLampaFileView();
-      if (!fv || typeof fv !== 'object') return null;
+      if (!fv || typeof fv !== 'object') fv = {};
       var isTv = isCardTv(card);
       var cacheKey = String(card.id) + '_' + (isTv ? 'tv' : 'm') + '_' + fileViewRev;
       if (Object.prototype.hasOwnProperty.call(cardProgressCache, cacheKey)) {
@@ -23414,10 +23566,10 @@
         var mTitle = card.original_title || card.title || '';
         var h1 = mTitle ? String(Lampa.Utils.hash(mTitle)) : '';
         var h2 = (card.title && card.title !== mTitle) ? String(Lampa.Utils.hash(card.title)) : '';
-        var entry = (h1 && fv[h1]) || (h2 && fv[h2]) || null;
-        var time = (entry && typeof entry === 'object') ? (Number(entry.time) || 0) : 0;
-        var dur = (entry && typeof entry === 'object') ? (Number(entry.duration) || 0) : 0;
-        var pct = (entry && typeof entry === 'object') ? Math.max(0, Math.min(100, Number(entry.percent) || (dur > 0 ? (time / dur) * 100 : 0))) : 0;
+        var entry = (h1 && lookupTimelineEntry(fv, h1)) || (h2 && lookupTimelineEntry(fv, h2)) || null;
+        var time = entry ? entry.time : 0;
+        var dur = entry ? entry.duration : 0;
+        var pct = entry ? entry.percent : 0;
         // Учитываем межраздаточный мост card_progress (если другое устройство смотрело другую раздачу 4K/1080p/480p и ушло дальше)
         if (typeof getCardProgressMap === 'function' && typeof makeCardProgressKey === 'function') {
           var cpKey = makeCardProgressKey(card, 0, 0);
@@ -23462,13 +23614,21 @@
           for (var ni = 0; ni < nameCandidates.length; ni++) {
             var candName = nameCandidates[ni];
             var eh = String(Lampa.Utils.hash([s, e, candName].join('')));
-            var ev = fv[eh];
+            var ev = lookupTimelineEntry(fv, eh);
             var eTs = Number(tsMap && tsMap[eh]) || 0;
-            var et = (ev && typeof ev === 'object') ? (Number(ev.time) || 0) : 0;
-            var ed = (ev && typeof ev === 'object') ? (Number(ev.duration) || 0) : 0;
-            var epct = (ev && typeof ev === 'object')
-              ? Math.max(0, Math.min(100, Number(ev.percent) || (ed > 0 ? (et / ed) * 100 : 0)))
-              : 0;
+            if ((!ev || (ev.time <= 0 && ev.percent <= 0))) {
+              var ehColon = String(Lampa.Utils.hash([s, ':', e, candName].join('')));
+              var evColon = lookupTimelineEntry(fv, ehColon);
+              var eTsColon = Number(tsMap && tsMap[ehColon]) || 0;
+              if ((evColon && (evColon.time > 0 || evColon.percent > 0)) || (eTsColon > eTs)) {
+                eh = ehColon;
+                ev = evColon;
+                eTs = Math.max(eTs, eTsColon);
+              }
+            }
+            var et = ev ? ev.time : 0;
+            var ed = ev ? ev.duration : 0;
+            var epct = ev ? ev.percent : 0;
             if (et <= 0 && epct <= 0 && eTs <= 0) continue;
             var curHasReal = (et > 0 || epct > 0);
             var bestHasReal = !!(best && (best.time > 0 || best.pct > 0));
@@ -23512,11 +23672,12 @@
         try {
           var tvCpMap = getCardProgressMap();
           var tvPrefix = 't:' + String(card.id) + ':s';
+          var tvBaseKey = 't:' + String(card.id);
           if (tvCpMap && typeof tvCpMap === 'object') {
             var cpKeys = Object.keys(tvCpMap);
             for (var cpi = 0; cpi < cpKeys.length; cpi++) {
               var cpk = cpKeys[cpi];
-              if (cpk.indexOf(tvPrefix) !== 0) continue;
+              if (cpk.indexOf(tvPrefix) !== 0 && cpk !== tvBaseKey) continue;
               var cpr = tvCpMap[cpk];
               if (!cpr || typeof cpr !== 'object') continue;
               var cpS = Number(cpr.season) || 0;
@@ -23529,7 +23690,11 @@
               var cpD = Number(cpr.duration) || 0;
               var cpP = Math.max(0, Math.min(100, Number(cpr.percent) || (cpD > 0 ? (cpT / cpD) * 100 : 0)));
               var cpTs = Number(cpr.updatedAt) || 0;
-              if (!(cpS > 0 && cpE > 0) || (cpT <= 0 && cpP <= 0)) continue;
+              if (cpT <= 0 && cpP <= 0) continue;
+              if (!(cpS > 0 && cpE > 0)) {
+                if (best && best.s > 0 && best.e > 0) { cpS = best.s; cpE = best.e; }
+                else { cpS = 1; cpE = 1; }
+              }
               var bestRealNow = !!(best && (best.time > 0 || best.pct > 0));
               var useCp = false;
               if (!best || !bestRealNow) useCp = true;
@@ -23752,12 +23917,15 @@
       }
 
       // Перехватываем Lampa.Player.play — фиксируем timestamp и нормализуем title для внешних плееров (JASP/IntroDB)
+      var recentPlaybackHashMap = {};
+      var isMirroringFileView = false;
+
       if (window.Lampa && Lampa.Player && typeof Lampa.Player.play === 'function' && !Lampa.Player.play._ruTsWrapped) {
         var origPlayerPlay = Lampa.Player.play;
         var wrappedPlayerPlay = function (obj) {
           try {
             normalizePlayerTitleForExternal(obj);
-            if (typeof registerPlaybackStart === 'function' && obj) registerPlaybackStart(obj);
+            if (typeof setActivePlaybackContext === 'function' && obj) setActivePlaybackContext(obj);
             if (typeof startTorrServerPreloadRecapWatcher === 'function') {
               var pCardObj = (obj && (obj.card || obj.movie)) || null;
               var pSn = (obj && Number(obj.season)) || 0;
@@ -23765,7 +23933,21 @@
               startTorrServerPreloadRecapWatcher(pCardObj, pSn, pEp);
             }
             var tlH = obj && obj.timeline && obj.timeline.hash ? String(obj.timeline.hash) : '';
-            if (tlH) setLastPlayedTimelineHash(tlH);
+            if (tlH) {
+              setLastPlayedTimelineHash(tlH);
+              var pMetaCard = resolveCardForPlayerObj(obj);
+              if (pMetaCard && pMetaCard.id) {
+                var pMetaTv = (typeof isCardTv === 'function') ? isCardTv(pMetaCard) : !!(pMetaCard.first_air_date || pMetaCard.number_of_seasons);
+                var pMetaSe = (pMetaTv && typeof parsePlaybackSeasonEpisode === 'function') ? parsePlaybackSeasonEpisode(obj) : null;
+                recentPlaybackHashMap[tlH] = {
+                  card: pMetaCard,
+                  isTv: pMetaTv,
+                  season: pMetaSe ? pMetaSe.season : (Number(obj.season || obj.season_number || 0) || 0),
+                  episode: pMetaSe ? pMetaSe.episode : (Number(obj.episode || obj.episode_number || 0) || 0),
+                  at: Date.now()
+                };
+              }
+            }
             // Подставляем более свежее/дальнее время с другого устройства (card_progress) прямо в реальный obj.timeline.hash перед стартом плеера
             if (obj && typeof getCardProgressMap === 'function' && typeof makeCardProgressKey === 'function') {
               var pCardObj = resolveCardForPlayerObj(obj);
@@ -23864,13 +24046,14 @@
 
         Lampa.Storage.listener.follow('change', function (e) {
           try {
-            if (!e || e.name !== 'file_view') return;
+            if (!e || e.name !== 'file_view' || isMirroringFileView) return;
             invalidateFileViewCache();
             var curFv = readLampaFileView(true);
             if (!curFv || typeof curFv !== 'object') return;
             var nowTs = Date.now();
             var tsMap = pendingTsMapToSave;
             var changedAny = false;
+            var mirroredAny = false;
             var keys = Object.keys(curFv);
             for (var i = 0; i < keys.length; i++) {
               var k = keys[i];
@@ -23886,25 +24069,25 @@
                   changedAny = true;
                   // Мост внешнего Android-плеера: переносим свежую позицию в card_progress и канонический хэш сериала
                   try {
-                    var extCard = (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.card)
+                    var hashMeta = recentPlaybackHashMap[k] || null;
+                    var extCard = (hashMeta && hashMeta.card)
+                      || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.card)
                       || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null)
                       || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
                     if (extCard && extCard.id && typeof recordCardProgressBridge === 'function') {
-                      var extIsTv = (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? !!activePlaybackMeta.isTv : (typeof isCardTv === 'function' ? isCardTv(extCard) : !!(extCard.first_air_date || extCard.number_of_seasons));
-                      var extS = (extIsTv && typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? (Number(activePlaybackMeta.season) || 0) : 0;
-                      var extE = (extIsTv && typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? (Number(activePlaybackMeta.episode) || 0) : 0;
-                      if (!extIsTv || (extS > 0 && extE > 0)) {
-                        recordCardProgressBridge(extCard, v.time, v.duration, extS, extE, true);
-                        if (extIsTv && typeof Lampa.Utils === 'object' && typeof Lampa.Utils.hash === 'function') {
-                          var canonNm = String(extCard.original_name || extCard.original_title || extCard.name || extCard.title || '').trim();
-                          if (canonNm) {
-                            var canonH = String(Lampa.Utils.hash([extS, extE, canonNm].join('')));
-                            if (canonH && canonH !== k && (!curFv[canonH] || Number(curFv[canonH].time || 0) < (Number(v.time) || 0) - 5)) {
-                              curFv[canonH] = { hash: canonH, time: Number(v.time) || 0, duration: Number(v.duration) || 0, percent: Number(v.percent) || 0 };
-                              prevFvSnap[canonH] = String(curFv[canonH].time) + ':' + String(curFv[canonH].percent);
-                              tsMap[canonH] = nowTs;
-                              try { Lampa.Storage.set('file_view', curFv); } catch (eMir) {}
-                            }
+                      var extIsTv = hashMeta ? !!hashMeta.isTv : ((typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? !!activePlaybackMeta.isTv : (typeof isCardTv === 'function' ? isCardTv(extCard) : !!(extCard.first_air_date || extCard.number_of_seasons)));
+                      var extS = extIsTv ? (Number((hashMeta && hashMeta.season) || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.season) || 0) || 0) : 0;
+                      var extE = extIsTv ? (Number((hashMeta && hashMeta.episode) || (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.episode) || 0) || 0) : 0;
+                      recordCardProgressBridge(extCard, v.time, v.duration, extS, extE, true);
+                      if (extIsTv && extS > 0 && extE > 0 && typeof Lampa.Utils === 'object' && typeof Lampa.Utils.hash === 'function') {
+                        var canonNm = String(extCard.original_name || extCard.original_title || extCard.name || extCard.title || '').trim();
+                        if (canonNm) {
+                          var canonH = String(Lampa.Utils.hash([extS, extE, canonNm].join('')));
+                          if (canonH && canonH !== k && (!curFv[canonH] || Number(curFv[canonH].time || 0) < (Number(v.time) || 0) - 5)) {
+                            curFv[canonH] = { hash: canonH, time: Number(v.time) || 0, duration: Number(v.duration) || 0, percent: Number(v.percent) || 0 };
+                            prevFvSnap[canonH] = String(curFv[canonH].time) + ':' + String(curFv[canonH].percent);
+                            tsMap[canonH] = nowTs;
+                            mirroredAny = true;
                           }
                         }
                       }
@@ -23913,14 +24096,22 @@
                 }
               }
             }
+            if (mirroredAny) {
+              isMirroringFileView = true;
+              try { Lampa.Storage.set('file_view', curFv); } catch (eMir) {}
+              isMirroringFileView = false;
+              invalidateFileViewCache();
+            }
             if (changedAny && tsMap) {
               pendingTsMapToSave = tsMap;
               pendingTlHashToSave = lastPlayedTimelineHash;
               if (!pendingTsMapTimer) {
                 pendingTsMapTimer = setTimeout(flushPendingTimelineTsMapImpl, 15000);
               }
-              if (typeof refreshCardBadges === 'function') {
-                setTimeout(function () { try { refreshCardBadges(); } catch (eRb) {} }, 250);
+              if (typeof decorateVisibleCardBadges === 'function') {
+                setTimeout(function () { try { decorateVisibleCardBadges(false); } catch (eRb) {} }, 250);
+              } else if (typeof scheduleCardBadges === 'function') {
+                setTimeout(function () { try { scheduleCardBadges(false); } catch (eRb2) {} }, 250);
               }
               if (typeof scheduleSyncPush === 'function') {
                 scheduleSyncPush('timeline_ext', 1500);
@@ -23928,6 +24119,31 @@
             }
           } catch (errDiff) {}
         });
+
+        // Возврат из внешнего Android-плеера в WebView: перечитываем Lampa.Timeline и обновляем прогресс на постерах
+        if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !document._ruExtReturnListenerBound) {
+          document._ruExtReturnListenerBound = true;
+          var lastExtReturnAt = 0;
+          function onReturnFromExternalPlayer() {
+            try {
+              if (document.hidden) return;
+              var nowR = Date.now();
+              if (nowR - lastExtReturnAt < 1200) return;
+              lastExtReturnAt = nowR;
+              invalidateFileViewCache();
+              if (window.Lampa && Lampa.Timeline && typeof Lampa.Timeline.read === 'function') {
+                try { Lampa.Timeline.read(); } catch (eTlR) {}
+              }
+              if (typeof decorateVisibleCardBadges === 'function') {
+                setTimeout(function () { try { invalidateFileViewCache(); decorateVisibleCardBadges(false); } catch (eDb) {} }, 350);
+              }
+            } catch (eRet) {}
+          }
+          document.addEventListener('visibilitychange', onReturnFromExternalPlayer);
+          if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('focus', onReturnFromExternalPlayer);
+          }
+        }
       }
     } catch (e) {
       logWarn('hookTimelineGoldenHighlight', e);
