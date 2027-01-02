@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.201';
+  var PLUGIN_VER = 'v0.99.202';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10087;
+  var PLUGIN_VER_NUM = 10088;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.201';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10087;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.202';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10088;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -22685,6 +22685,63 @@
       boxEl.style.visibility = '';
       boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
       boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C') + ':' + (titleWasShifted ? 'T1' : 'T0'));
+      if (typeof isDebugTraceEnabled === 'function' && isDebugTraceEnabled() && typeof debugTrace === 'function') {
+        try {
+          var _fmtR = function (rr) { return rr ? [Math.round(rr.top), Math.round(rr.bottom), Math.round(rr.left), Math.round(rr.width), Math.round(rr.height)] : null; };
+          var _descEl = function (el) {
+            if (!el) return null;
+            var cs = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(el) : null;
+            return {
+              tag: el.tagName,
+              cls: String(el.className || '').slice(0, 60),
+              st: String(el.getAttribute && el.getAttribute('style') || '').slice(0, 80),
+              disp: cs ? cs.display : '',
+              pos: cs ? cs.position : '',
+              tf: cs ? String(cs.transform || '').slice(0, 48) : '',
+              op: cs ? cs.opacity : '',
+              fz: cs ? cs.fontSize : '',
+              r: _fmtR(el.getBoundingClientRect ? el.getBoundingClientRect() : null),
+              tr: _fmtR(getRenderedTextRect(el)),
+              kids: el.children ? el.children.length : 0,
+              txt: String(el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 36)
+            };
+          };
+          var _tInfo = [];
+          for (var _ti = 0; _ti < shiftTargets.length && _ti < 4; _ti++) _tInfo.push(_descEl(shiftTargets[_ti]));
+          var _allC = [];
+          for (var _ci = 0; _ci < titleNodes.length && _ci < 6; _ci++) _allC.push(_descEl(titleNodes[_ci]));
+          var _bodyHits = [];
+          if (normHint && typeof document !== 'undefined' && document.body) {
+            var _bAll = document.body.querySelectorAll('div, span, h1, h2, h3, p');
+            for (var _bi = 0; _bi < _bAll.length && _bodyHits.length < 6; _bi++) {
+              var _bn = _bAll[_bi];
+              if (!_bn || _bn === boxEl || boxEl.contains(_bn) || _bn.children.length > 3) continue;
+              var _bt = String(_bn.textContent || '').replace(/\s+/g, ' ').trim();
+              if (_bt.length >= normHint.length && _bt.length <= normHint.length + 24 && _bt.toLowerCase().indexOf(normHint) !== -1) {
+                var _br = _bn.getBoundingClientRect ? _bn.getBoundingClientRect() : null;
+                if (_br && _br.width >= 10 && _br.height >= 10) {
+                  var _d = _descEl(_bn);
+                  _d.inC = container.contains(_bn);
+                  _bodyHits.push(_d);
+                }
+              }
+            }
+          }
+          debugTrace('PRELOAD', 'layout', {
+            c: { tag: container.tagName, id: container.id || '', cls: String(container.className || '').slice(0, 60), r: _fmtR(cRect) },
+            hint: normHint.slice(0, 40),
+            calc: {
+              land: isLandscape, cmpL: isCompactLand,
+              tTop: Math.round(titleTop), tBot: Math.round(titleBottom), tLeft: Math.round(titleLeft),
+              leftM: useLeftMode, safeTop: safeTop, availH: availableH,
+              cTf: container.style.getPropertyValue('--ru-title-tf')
+            },
+            targets: _tInfo,
+            tNodes: _allC,
+            bodyHits: _bodyHits
+          });
+        } catch (eDbgP) {}
+      }
     } catch (eLay) { if (typeof logSilentError === 'function') logSilentError('preload.layout', eLay); }
   }
 
