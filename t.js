@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.192';
+  var PLUGIN_VER = 'v0.99.193';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10078;
+  var PLUGIN_VER_NUM = 10079;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.192';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10078;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.193';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10079;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6523,6 +6523,7 @@
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__view, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__view, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view, .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line, .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
         '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(86%, 40em); z-index: 6; padding: 0.25em 0.6em; background: none; border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
         '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 40em; max-height: none !important; margin: 0.7em auto 0.2em; }\n' +
         '.ru-preload-recap-box__title { font-size: 0.78em; font-weight: 700; color: rgba(250, 204, 21, 0.92); letter-spacing: 0.08em; margin-bottom: 0.36em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.95); }\n' +
