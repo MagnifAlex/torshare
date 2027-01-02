@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.184';
+  var PLUGIN_VER = 'v0.99.185';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10070;
+  var PLUGIN_VER_NUM = 10071;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -2678,10 +2678,43 @@
       episode_run_time: opts.episode_run_time ? [Number(opts.episode_run_time)] : null
     };
 
+    // v0.99.185: Fast O(N) pre-filter for large pools (>90) so QuickJS (no JIT on Switch) never hits JS call timeout
+    var workList = torrents;
+    var maxPool = Math.max(40, Number(opts.max_pool) || 90);
+    if (torrents.length > maxPool) {
+      var sTag1 = targetSeason > 0 ? ('s' + (targetSeason < 10 ? ('0' + targetSeason) : String(targetSeason))) : '';
+      var sTag2 = targetSeason > 0 ? ('s' + targetSeason) : '';
+      var sTag3 = targetSeason > 0 ? (String(targetSeason) + ' сезон') : '';
+      var sTag4 = targetSeason > 0 ? ('сезон ' + targetSeason) : '';
+      var pre = [];
+      for (var pi = 0; pi < torrents.length; pi++) {
+        var pt = torrents[pi] || {};
+        var pSeeds = Math.max(0, Number(pt.seeders !== undefined ? pt.seeders : pt.Seeders) || 0);
+        var pTitle = String(pt.title || pt.Title || '').toLowerCase();
+        var sMatch = 0;
+        if (isTv && targetSeason > 0) {
+          if (Array.isArray(pt.seasons) && pt.seasons.indexOf(targetSeason) !== -1) sMatch = 2;
+          else if ((sTag1 && pTitle.indexOf(sTag1) !== -1) || (sTag3 && pTitle.indexOf(sTag3) !== -1) || (sTag4 && pTitle.indexOf(sTag4) !== -1) || (sTag2 && pTitle.indexOf(sTag2) !== -1)) sMatch = 1;
+        }
+        pre.push({ item: pt, origIdx: (pt.idx !== undefined && pt.idx !== null) ? pt.idx : pi, seeds: pSeeds, sMatch: sMatch });
+      }
+      pre.sort(function (a, b) {
+        if (b.sMatch !== a.sMatch) return b.sMatch - a.sMatch;
+        if (b.seeds !== a.seeds) return b.seeds - a.seeds;
+        return a.origIdx - b.origIdx;
+      });
+      workList = [];
+      for (var pk = 0; pk < maxPool && pk < pre.length; pk++) {
+        var wItem = Object.assign({}, pre[pk].item);
+        wItem.idx = pre[pk].origIdx;
+        workList.push(wItem);
+      }
+    }
+
     var metas = [];
     var hasCompleteOrStartPack = false;
-    for (var i = 0; i < torrents.length; i++) {
-      var t = torrents[i] || {};
+    for (var i = 0; i < workList.length; i++) {
+      var t = workList[i] || {};
       var origIdx = (t.idx !== undefined && t.idx !== null) ? t.idx : i;
       var rawHash = String(t.hash || t.Hash || '').trim().toLowerCase();
       var normItem = {
@@ -3396,8 +3429,8 @@
         aspect_ratio: '2:3',
         tmdb_poster_size: 'w342',
         tmdb_poster_hi_size: 'w500',
-        tmdb_backdrop_size: 'w1280',
-        tmdb_backdrop_hi_size: 'original',
+        tmdb_backdrop_size: 'w780',
+        tmdb_backdrop_hi_size: 'w1280',
         border_radius_px: 12,
         badges: {
           top_left:  { kind: 'rating_tmdb', format: '0.0', show_when: 'vote_average > 0' },
@@ -3405,6 +3438,30 @@
           bottom_left:  { kind: 'quality_or_type', show_on: ['watching'] },
           bottom_right: { kind: 'progress_ep', format: 'С{s} · С{e}', show_on: ['watching'] },
           bottom_bar:   { kind: 'progress_bar', height_px: 4, color: '#facc15' }
+        }
+      },
+      image_sizes: {
+        never_use_original: true,
+        profile: 'w185',
+        still: 'w300',
+        poster: 'w342',
+        poster_hi: 'w500',
+        backdrop: 'w780',
+        backdrop_hi: 'w1280',
+        watching_16x9: 'w500'
+      },
+      watching_row: {
+        aspect_ratio: '16:9',
+        card_width_px: 300,
+        card_height_px: 169,
+        card_radius_px: 12,
+        play_overlay: true,
+        progress_bar_height_px: 4,
+        progress_bar_color: '#facc15',
+        artwork_rules: {
+          movie: ['backdrop_path:w500', 'poster_path:w342'],
+          tv_first_or_zero_pct: ['backdrop_path:w500', 'poster_path:w342'],
+          tv_in_progress_ep2_plus: ['episode_still_path:w300', 'backdrop_path:w500', 'poster_path:w342']
         }
       },
       full_card: {
@@ -4344,6 +4401,46 @@
     };
   }
 
+  function resolveWatchingCardArtworkHeadless(item, progress) {
+    var safe = (item && typeof item === 'object') ? item : {};
+    var prog = (progress && typeof progress === 'object') ? progress : {};
+    var isTv = !!(safe.media_type === 'tv' || safe.first_air_date || safe.name || Number(safe.number_of_seasons) > 0 || Number(prog.season) > 0);
+    var sn = Math.max(0, Number(prog.season) || 0);
+    var ep = Math.max(0, Number(prog.episode) || 0);
+    var pct = Math.max(0, Math.min(100, Number(prog.percent) || 0));
+    var backdrop = String(safe.backdrop_path || '').trim();
+    var poster = String(safe.poster_path || '').trim();
+    // Anti-spoiler & uniform 16:9:
+    // - TV show on ep >= 2 with progress > 0 (or season > 1 with progress > 0): request episode still_path (w300)
+    // - Movies, S1E1, or 0% on a new episode: use backdrop_path (w500) -> fallback poster_path (w342)
+    var wantEpisodeStill = !!(isTv && sn > 0 && ep > 0 && pct > 0 && (sn > 1 || ep >= 2));
+    if (wantEpisodeStill) {
+      return {
+        kind: 'episode_still',
+        season: sn,
+        episode: ep,
+        still_size: 'w300',
+        fallback_path: backdrop || poster,
+        fallback_size: backdrop ? 'w500' : 'w342',
+        aspect_ratio: '16:9'
+      };
+    }
+    if (backdrop) {
+      return {
+        kind: 'backdrop',
+        path: backdrop,
+        size: 'w500',
+        aspect_ratio: '16:9'
+      };
+    }
+    return {
+      kind: 'poster_cover',
+      path: poster,
+      size: 'w342',
+      aspect_ratio: '16:9'
+    };
+  }
+
   var TorShareCore = {
     api_version: CORE_API_VERSION,
     plugin_version: PLUGIN_VER_STR,
@@ -4366,6 +4463,7 @@
     buildFullCardModel: buildFullCardModelHeadless,
     buildPersonModel: buildPersonModelHeadless,
     buildSeasonEpisodesModel: buildSeasonEpisodesModelHeadless,
+    resolveWatchingCardArtwork: resolveWatchingCardArtworkHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
@@ -4435,8 +4533,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.184';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10070;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.185';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10071;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6373,7 +6471,15 @@
         '.full-start-new__buttons.ru-buttons-scroll-row.ru-scroll-has-more, .full-start__buttons.ru-buttons-scroll-row.ru-scroll-has-more { -webkit-mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%); mask-image: linear-gradient(to right, #000 0%, #000 90%, transparent 100%); }' +
         'body.ru-kids-profile:not(.ru-kids-allow-torrents) .full-start__button.view--torrent, body.ru-kids-profile:not(.ru-kids-allow-torrents) .ru-card-quick-torrents, body.ru-kids-profile .ru-head-help { display: none !important; }';
       style.textContent += '\n.ru-introdb-skip-btn { position: fixed; right: 3.2em; bottom: 6.2em; z-index: 999999 !important; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.78em 1.35em; border-radius: 0.75em; background: rgba(16, 20, 30, 0.92); border: 2px solid #f5c518; color: #ffffff; font-size: 1.15em; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65); cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }\n.ru-introdb-skip-btn.focus, .ru-introdb-skip-btn:hover { background: #f5c518; color: #11131a; transform: scale(1.05); }\n.ru-introdb-skip-hint { font-size: 0.76em; opacity: 0.85; padding: 0.14em 0.48em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.16); }\n.ru-introdb-skip-btn.focus .ru-introdb-skip-hint { background: rgba(0, 0, 0, 0.18); }';
-      style.textContent += '\n.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
+      style.textContent += '\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
+        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
+        '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
+        '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
+        '@media (max-width: 720px) { .ru-watching-line-16x9 .card.ru-card--watching-16x9 { width: 13.8em !important; max-width: 13.8em !important; flex: 0 0 13.8em !important; } }\n' +
+        '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
+        '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
       applyLiteModeClass();
       if (typeof applyCinemaCardClass === 'function') applyCinemaCardClass();
@@ -11382,6 +11488,19 @@
   }
 
   function pumpQueue() {
+    // v0.99.185: Pause background catalog queue while user is inside a movie/person card so TMDB credits/seasons never starve
+    try {
+      var actQ = (window.Lampa && Lampa.Activity && typeof Lampa.Activity.active === 'function') ? Lampa.Activity.active() : null;
+      if (actQ && (actQ.component === 'full' || actQ.component === 'actor')) {
+        if (requestQueue.length > 0 && !window._ruPumpResumeTimer) {
+          window._ruPumpResumeTimer = setTimeout(function () {
+            window._ruPumpResumeTimer = null;
+            pumpQueue();
+          }, 900);
+        }
+        return;
+      }
+    } catch (ePQ) {}
     var activeForGen = activeRequestsByGen[screenGen] || 0;
     var maxConc = isLiteMode() ? 2 : MAX_CONCURRENT;
     while (activeForGen < maxConc && requestQueue.length > 0) {
@@ -11765,7 +11884,7 @@
         el.setAttribute('data-ru-badge-sig', sig);
         var $view = $(el).find('.card__view').first();
         if (!$view.length) return;
-        $view.children('.ru-card-badge, .ru-card-new-ep, .ru-card-progress, .ru-card-q-badge').remove();
+        $view.children('.ru-card-badge, .ru-card-new-ep, .ru-card-progress, .ru-card-q-badge, .ru-watching-play-icon').remove();
         $view.toggleClass('ru-has-progress', !!prog);
         if (isHidden) {
           $view.append('<div class="ru-card-badge ru-card-badge--hidden" title="Скрыто (неинтересно)">✕</div>');
@@ -11796,6 +11915,53 @@
           $view.append($prog);
         }
         if (isWatch && data && data._ru_watching_row) { try { syncCardEpisodePopupHighlight($view, prog); } catch (eEpPop) {} }
+        if (isWatch && data && data._ru_watching_row) {
+          try {
+            var $cardEl = $(el);
+            $cardEl.addClass('ru-card--watching-16x9');
+            $cardEl.closest('.items-line').addClass('ru-watching-line-16x9');
+            $view.append('<div class="ru-watching-play-icon" aria-hidden="true">▶</div>');
+            if (window.TorShareCore && typeof window.TorShareCore.resolveWatchingCardArtwork === 'function') {
+              var art = window.TorShareCore.resolveWatchingCardArtwork(data, prog);
+              var $img = $view.find('.card__img').first();
+              var mkTmdbImg = function (sz, p) {
+                if (!p) return '';
+                if (window.Lampa && Lampa.TMDB && typeof Lampa.TMDB.image === 'function') return Lampa.TMDB.image('t/p/' + sz + p);
+                return 'https://image.tmdb.org/t/p/' + sz + p;
+              };
+              if ($img.length) {
+                if (art.kind === 'episode_still') {
+                  if (!window._ruWatchStillCache) window._ruWatchStillCache = {};
+                  var stKey = String(data.id) + ':' + art.season + ':' + art.episode;
+                  var cachedStill = window._ruWatchStillCache[stKey];
+                  if (cachedStill) {
+                    if (cachedStill !== 'NONE') $img.attr('src', mkTmdbImg(art.still_size, cachedStill));
+                    else if (art.fallback_path) $img.attr('src', mkTmdbImg(art.fallback_size, art.fallback_path));
+                  } else {
+                    if (art.fallback_path) $img.attr('src', mkTmdbImg(art.fallback_size, art.fallback_path));
+                    if (typeof tmdbGet === 'function' && !window._ruWatchStillCache[stKey + '_req']) {
+                      window._ruWatchStillCache[stKey + '_req'] = 1;
+                      (function (imgNode, keyNow, fallbackP, fallbackSz) {
+                        tmdbGet('tv/' + data.id + '/season/' + art.season + '/episode/' + art.episode, {}, function (epD) {
+                          var sp = epD && epD.still_path ? String(epD.still_path) : '';
+                          window._ruWatchStillCache[keyNow] = sp || 'NONE';
+                          if (sp && imgNode && imgNode.parentNode) {
+                            imgNode.src = mkTmdbImg('w300', sp);
+                          }
+                        }, function () {
+                          window._ruWatchStillCache[keyNow] = 'NONE';
+                        });
+                      })($img[0], stKey, art.fallback_path, art.fallback_size);
+                    }
+                  }
+                } else if (art.path && art.kind === 'backdrop') {
+                  var bdUrl = mkTmdbImg(art.size || 'w500', art.path);
+                  if (bdUrl && $img.attr('src') !== bdUrl) $img.attr('src', bdUrl);
+                }
+              }
+            }
+          } catch (eW16) {}
+        }
         if (qBadge && qBadge.text) {
           var $qb = $('<div class="ru-card-q-badge' + (qBadge.cls ? (' ru-card-q-badge--' + qBadge.cls) : '') + '"></div>');
           $qb.text(qBadge.text);
@@ -28412,7 +28578,7 @@
               if (pSn === tSeason) $(this).addClass('is-active');
               else $(this).removeClass('is-active');
             });
-            $host.find('.ru-quick-picks-wrap, .ru-card-quick-loading').remove();
+            $host.find('.ru-tor-quick-wrap, .ru-quick-picks-wrap, .ru-card-quick-loading').remove();
             $host.append($wrap);
           }
           try {
@@ -36291,6 +36457,23 @@
         }, 500);
       } else {
         runStartupUiFlow();
+        // v0.99.185: Late-boot guard — если t.js догрузился после app:ready и Lampa успела открыть «голую» Главную,
+        // один раз мягко перезагружаем Главную на витрину TorShare
+        setTimeout(function () {
+          try {
+            if (window._ruLateBootRecovered) return;
+            var actNow = (window.Lampa && Lampa.Activity && typeof Lampa.Activity.active === 'function') ? Lampa.Activity.active() : null;
+            if (!actNow || actNow.component !== 'main') return;
+            var hasOurSource = !!(actNow.source === PLUGIN_ID || actNow.ru_mode || (actNow.url && String(actNow.url).indexOf('ru_') === 0));
+            if (hasOurSource) return;
+            var $ren = (actNow.activity && typeof actNow.activity.render === 'function') ? actNow.activity.render() : null;
+            var hasOurDom = !!($ren && $ren.find && $ren.find('.ru-card-badge, .ru-watching-line-16x9').length);
+            if (!hasOurDom && typeof reloadMain === 'function') {
+              window._ruLateBootRecovered = true;
+              reloadMain(true);
+            }
+          } catch (eLate) {}
+        }, 900);
       }
     } catch (e) {
       logWarn('init', e);
