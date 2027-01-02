@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.209';
+  var PLUGIN_VER = 'v0.99.210';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10095;
+  var PLUGIN_VER_NUM = 10096;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -3186,6 +3186,24 @@
     }
     checks.push('season_episodes');
 
+    // 11. Watching Now 16:9 artwork resolver (anti-spoiler)
+    var wa1 = resolveWatchingCardArtworkHeadless({ media_type: 'tv', backdrop_path: '/bd.jpg', poster_path: '/p.jpg' }, { season: 1, episode: 3, percent: 40 });
+    var wa2 = resolveWatchingCardArtworkHeadless({ media_type: 'movie', backdrop_path: '/bd.jpg', poster_path: '/p.jpg' }, { percent: 25 });
+    if (!wa1 || wa1.kind !== 'episode_still' || wa1.still_size !== 'w300' || !wa2 || wa2.kind !== 'backdrop' || wa2.size !== 'w500') {
+      throw new Error('selfTest failed: watching_artwork');
+    }
+    checks.push('watching_artwork');
+
+    // 12. Preload recap model + SSOT tech meta_line (resolution, HDR, size, voice)
+    var prm = buildPreloadRecapModelHeadless(
+      { title: 'Дюна', release_date: '2024-03-01', overview: 'История Пола Атрейдеса.' },
+      { torrent: { Title: 'Dune.2024.2160p.HDR.WEB-DL.Dub.mkv', size_bytes: 15247133900 } }
+    );
+    if (!prm || prm.kind !== 'movie_overview' || !prm.meta_line || prm.meta_line.indexOf('4K') === -1 || prm.meta_line.indexOf('HDR') === -1 || prm.meta_line.indexOf('ГБ') === -1) {
+      throw new Error('selfTest failed: preload_recap');
+    }
+    checks.push('preload_recap');
+
     return {
       ok: true,
       api_version: CORE_API_VERSION,
@@ -3455,7 +3473,11 @@
         card_width_px: 300,
         card_height_px: 169,
         card_radius_px: 12,
+        focus_ring_color: '#facc15',
+        focus_glow_color: 'rgba(250, 204, 21, 0.34)',
         play_overlay: true,
+        play_icon_color: '#facc15',
+        hide_native_icons: true,
         progress_bar_height_px: 4,
         progress_bar_color: '#facc15',
         artwork_rules: {
@@ -3525,6 +3547,17 @@
         buffering: 'Буферизация…',
         switching_fallback: 'Переключение на более быструю раздачу…',
         ready: 'Запуск воспроизведения…'
+      },
+      preload_layout: {
+        align_landscape: 'bottom_left',
+        align_portrait: 'bottom_center',
+        max_meta_lines: 2,
+        scrim_bottom_top: ['rgba(4, 8, 16, 0.88)', 'rgba(4, 8, 16, 0.44)', 'rgba(4, 8, 16, 0.08)'],
+        scrim_left_right: ['rgba(4, 8, 16, 0.72)', 'rgba(4, 8, 16, 0.34)', 'rgba(4, 8, 16, 0)'],
+        slow_buffering_hints: [
+          { after_sec: 10, max_pct: 15, text: 'Идёт поиск пиров и буферизация…' },
+          { after_sec: 20, max_pct: 15, text: 'Слабая раздача — идёт поиск пиров и буферизация…' }
+        ]
       },
       watchdog: {
         first_peer_timeout_sec: 12,
@@ -4441,6 +4474,104 @@
     };
   }
 
+  function buildPreloadRecapModelHeadless(card, opts) {
+    var c = (card && typeof card === 'object') ? card : {};
+    var o = (opts && typeof opts === 'object') ? opts : {};
+    var isTv = !!(c.media_type === 'tv' || c.first_air_date || c.name || Number(c.number_of_seasons) > 0 || Number(o.season) > 0);
+    var sn = Math.max(0, Number(o.season) || 0);
+    var ep = Math.max(0, Number(o.episode) || 0);
+    var trimTxt = function (t, maxLen) {
+      var s = String(t || '').replace(/\s+/g, ' ').trim();
+      if (!s) return '';
+      var lim = maxLen || 1200;
+      if (s.length <= lim) return s;
+      return s.slice(0, lim - 1).replace(/[\s,.;:!?-]+$/, '') + '…';
+    };
+    var cleanEpTitle = function (nm) {
+      var s = String(nm || '').trim();
+      if (!s) return '';
+      if (/^(?:серия|эпизод|выпуск|episode|ep\.?|part|часть)\s*#?\d+\s*$/i.test(s)) return '';
+      return s;
+    };
+    var p2 = function (n) { return n < 10 ? ('0' + n) : String(n); };
+    var formatSizeStr = function (tObj) {
+      if (!tObj || typeof tObj !== 'object') return '';
+      var rawNum = Number(tObj.file_size || tObj.length || tObj.size_bytes || (typeof tObj.size === 'number' ? tObj.size : 0) || (typeof tObj.Size === 'number' ? tObj.Size : 0)) || 0;
+      if (rawNum > 1024 * 1024) return formatSizeGb(rawNum);
+      var rawStr = String(tObj.size || tObj.Size || tObj.fileSize || '').trim();
+      if (rawStr && /\d/.test(rawStr)) {
+        if (/^\d+$/.test(rawStr)) {
+          var parsedB = Number(rawStr);
+          if (parsedB > 1024 * 1024) return formatSizeGb(parsedB);
+        }
+        return rawStr.replace(/\bGB\b/gi, 'ГБ').replace(/\bMB\b/gi, 'МБ').replace(/\bTB\b/gi, 'ТБ');
+      }
+      return '';
+    };
+    var buildMetaLine = function () {
+      var parts = [];
+      if (isTv && sn > 0 && ep > 0) {
+        var seCode = 'S' + p2(sn) + 'E' + p2(ep);
+        var curEpObj = (o.cur_episode_meta && typeof o.cur_episode_meta === 'object') ? o.cur_episode_meta : null;
+        var curEpName = curEpObj && curEpObj.name ? cleanEpTitle(curEpObj.name) : '';
+        parts.push(curEpName ? (seCode + ' · ' + curEpName) : seCode);
+      }
+      var yr = String(c.release_date || c.first_air_date || '').slice(0, 4);
+      if (/^\d{4}$/.test(yr)) parts.push(yr);
+      var tObj = (o.torrent && typeof o.torrent === 'object') ? o.torrent : null;
+      if (tObj) {
+        var tMeta = null;
+        try { tMeta = parseTorrentMeta(tObj, c, isTv); } catch (eTm) {}
+        if (tMeta && tMeta.res) parts.push(tMeta.res >= 2160 ? '4K' : (tMeta.res + 'p'));
+        if (tMeta && tMeta.isDV) parts.push('Dolby Vision');
+        else if (tMeta && tMeta.isHDR) parts.push('HDR');
+        var szTxt = formatSizeStr(tObj);
+        if (szTxt) parts.push(szTxt);
+        var voiceTxt = String(extractTorrentVoiceStudio(tObj) || '').trim();
+        if (!voiceTxt && tMeta && tMeta.isDub) voiceTxt = 'Дубляж';
+        if (voiceTxt) parts.push(voiceTxt);
+      }
+      if (Array.isArray(c.genres) && c.genres.length && parts.length < 4) {
+        var gNames = [];
+        for (var gi = 0; gi < Math.min(2, c.genres.length); gi++) {
+          var gn = c.genres[gi] && c.genres[gi].name ? String(c.genres[gi].name).trim() : '';
+          if (gn) gNames.push(gn);
+        }
+        if (gNames.length) parts.push(gNames.join(', '));
+      }
+      return parts.join(' · ');
+    };
+    var metaLine = buildMetaLine();
+    if (isTv && (sn > 1 || ep >= 2)) {
+      var pm = (o.prev_episode_meta && typeof o.prev_episode_meta === 'object') ? o.prev_episode_meta : null;
+      var prevOv = pm ? trimTxt(pm.overview, Number(o.max_len) || 1200) : '';
+      if (prevOv) {
+        var pSn = Number(pm.season) || (ep >= 2 ? sn : Math.max(1, sn - 1));
+        var pEp = Number(pm.episode) || Math.max(1, ep - 1);
+        var pCode = 'S' + p2(pSn) + 'E' + p2(pEp);
+        var pName = cleanEpTitle(pm.name);
+        return {
+          kind: 'prev_recap',
+          label: 'В прошлой серии · ' + pCode + (pName ? (' «' + pName + '»') : ''),
+          text: prevOv,
+          meta_line: metaLine,
+          season: pSn,
+          episode: pEp
+        };
+      }
+    }
+    var cardOv = trimTxt(c.overview, Number(o.max_len) || 1200);
+    if (cardOv) {
+      return {
+        kind: isTv ? 'series_overview' : 'movie_overview',
+        label: isTv ? 'О сериале' : 'О фильме',
+        text: cardOv,
+        meta_line: metaLine
+      };
+    }
+    return null;
+  }
+
   var TorShareCore = {
     api_version: CORE_API_VERSION,
     plugin_version: PLUGIN_VER_STR,
@@ -4464,53 +4595,7 @@
     buildPersonModel: buildPersonModelHeadless,
     buildSeasonEpisodesModel: buildSeasonEpisodesModelHeadless,
     resolveWatchingCardArtwork: resolveWatchingCardArtworkHeadless,
-    buildPreloadRecapModel: function buildPreloadRecapModelHeadless(card, opts) {
-      var c = (card && typeof card === 'object') ? card : {};
-      var o = (opts && typeof opts === 'object') ? opts : {};
-      var isTv = !!(c.media_type === 'tv' || c.first_air_date || c.name || Number(c.number_of_seasons) > 0 || Number(o.season) > 0);
-      var sn = Math.max(0, Number(o.season) || 0);
-      var ep = Math.max(0, Number(o.episode) || 0);
-      var trimTxt = function (t, maxLen) {
-        var s = String(t || '').replace(/\s+/g, ' ').trim();
-        if (!s) return '';
-        var lim = maxLen || 1200;
-        if (s.length <= lim) return s;
-        return s.slice(0, lim - 1).replace(/[\s,.;:!?-]+$/, '') + '…';
-      };
-      var cleanEpTitle = function (nm) {
-        var s = String(nm || '').trim();
-        if (!s) return '';
-        if (/^(?:серия|эпизод|выпуск|episode|ep\.?|part|часть)\s*#?\d+\s*$/i.test(s)) return '';
-        return s;
-      };
-      var p2 = function (n) { return n < 10 ? ('0' + n) : String(n); };
-      if (isTv && (sn > 1 || ep >= 2)) {
-        var pm = (o.prev_episode_meta && typeof o.prev_episode_meta === 'object') ? o.prev_episode_meta : null;
-        var prevOv = pm ? trimTxt(pm.overview, Number(o.max_len) || 1200) : '';
-        if (prevOv) {
-          var pSn = Number(pm.season) || (ep >= 2 ? sn : Math.max(1, sn - 1));
-          var pEp = Number(pm.episode) || Math.max(1, ep - 1);
-          var pCode = 'S' + p2(pSn) + 'E' + p2(pEp);
-          var pName = cleanEpTitle(pm.name);
-          return {
-            kind: 'prev_recap',
-            label: 'В прошлой серии · ' + pCode + (pName ? (' «' + pName + '»') : ''),
-            text: prevOv,
-            season: pSn,
-            episode: pEp
-          };
-        }
-      }
-      var cardOv = trimTxt(c.overview, Number(o.max_len) || 1200);
-      if (cardOv) {
-        return {
-          kind: isTv ? 'series_overview' : 'movie_overview',
-          label: isTv ? 'О сериале' : 'О фильме',
-          text: cardOv
-        };
-      }
-      return null;
-    },
+    buildPreloadRecapModel: buildPreloadRecapModelHeadless,
     selfTest: runCoreSelfTest,
     _internal: {
       PLUGIN_ID: PLUGIN_ID,
@@ -4580,8 +4665,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.209';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10095;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.210';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10096;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -23094,7 +23179,23 @@
           removeTorrServerPreloadRecap();
           return;
         }
-        var model = window.TorShareCore.buildPreloadRecapModel(cardObj, { season: sn, episode: ep, prev_episode_meta: pmObj });
+        var preloadTorObj = null;
+        try {
+          preloadTorObj = (preloadRecapCardCtx && preloadRecapCardCtx.torrent) || null;
+          if (!preloadTorObj && cardObj && cardObj.id && typeof getLocalDeviceTorrentsMap === 'function') {
+            var devMapPre = getLocalDeviceTorrentsMap();
+            var savedPre = (devMapPre && (devMapPre[(isTv ? 'tv:' : 'movie:') + String(cardObj.id)] || devMapPre[String(cardObj.id)])) || null;
+            if (savedPre && typeof savedPre === 'object') preloadTorObj = savedPre.torrent || savedPre;
+          }
+        } catch (ePreT) {}
+        var curEpMetaPre = (isTv && sn > 0 && ep > 0) ? getCachedEpisodeMeta(cardObj.id, sn, ep) : null;
+        var model = window.TorShareCore.buildPreloadRecapModel(cardObj, {
+          season: sn,
+          episode: ep,
+          prev_episode_meta: pmObj,
+          cur_episode_meta: curEpMetaPre,
+          torrent: preloadTorObj
+        });
         if (!model || !model.text) return;
         var sig = renderKey + '|' + model.kind + '|' + model.label;
         var resolvePreloadTorrentInfo = function (cObj) {
@@ -23225,7 +23326,7 @@
         var $box = window.$('<div id="ru-preload-recap-overlay" class="ru-preload-recap-box" aria-live="polite"><div class="ru-preload-recap-box__meta"></div><div class="ru-preload-recap-box__title"></div><div class="ru-preload-recap-box__text"></div><div class="ru-preload-recap-box__status"></div></div>');
         $box.attr('data-ru-recap-sig', sig);
         $box.attr('data-ru-started-at', String(Date.now()));
-        $box.find('.ru-preload-recap-box__meta').text(buildPreloadMetaLine(cardObj));
+        $box.find('.ru-preload-recap-box__meta').text(model.meta_line || buildPreloadMetaLine(cardObj));
         $box.find('.ru-preload-recap-box__title').text(model.label);
         $box.find('.ru-preload-recap-box__text').attr('lang', /[а-яё]/i.test(model.text) ? 'ru' : 'en').attr('data-ru-full-text', model.text).text(model.text);
         window.$(liveContainer).append($box);
