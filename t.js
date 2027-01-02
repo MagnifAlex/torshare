@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.208';
+  var PLUGIN_VER = 'v0.99.209';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10094;
+  var PLUGIN_VER_NUM = 10095;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.208';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10094;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.209';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10095;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6559,8 +6559,8 @@
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
         '@media (orientation: portrait) { body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9 { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
-        '@supports selector(:has(*)) { .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; } .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; } .card.focus:has(.card__img[src*="#ru16x9"]) .card__view, .card.hover:has(.card__img[src*="#ru16x9"]) .card__view { box-shadow: 0 0 0 0.24em #facc15, 0 0.4em 1.2em rgba(250, 204, 21, 0.34) !important; } .card.focus:has(.card__img[src*="#ru16x9"]) .card__view::after { display: none !important; } .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; } .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; } .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; } @media (orientation: portrait) { .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } } }\n' +
-        '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
+        '@supports selector(:has(*)) { body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card.focus:has(.card__img[src*="#ru16x9"]) .card__view, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card.hover:has(.card__img[src*="#ru16x9"]) .card__view { box-shadow: 0 0 0 0.24em #facc15, 0 0.4em 1.2em rgba(250, 204, 21, 0.34) !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card.focus:has(.card__img[src*="#ru16x9"]) .card__view::after { display: none !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__icons, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__play, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__type, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; } body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card-watched, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .watched-history, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__watched, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .card__timeline, body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; } @media (orientation: portrait) { body:not(.torshare-lite-mode):not(.ru-legacy-android) .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } } }\n' +
+        '@supports (content-visibility: auto) { body:not(.torshare-lite-mode):not(.ru-legacy-android) .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
         '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
       applyLiteModeClass();
@@ -6791,7 +6791,31 @@
     }
   }
 
+  var cachedLegacyAndroidWebView = null;
+  function isLegacyAndroidWebView() {
+    if (cachedLegacyAndroidWebView !== null) return cachedLegacyAndroidWebView;
+    try {
+      var ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? String(navigator.userAgent) : '';
+      var m = ua.match(/Android\s+(\d+)/i);
+      cachedLegacyAndroidWebView = !!(m && Number(m[1]) > 0 && Number(m[1]) <= 10);
+    } catch (e) {
+      cachedLegacyAndroidWebView = false;
+    }
+    return cachedLegacyAndroidWebView;
+  }
+
   function isLiteMode() {
+    if (Object.prototype.hasOwnProperty.call(boolCache, 'lite_mode')) {
+      return boolCache.lite_mode;
+    }
+    try {
+      var raw = Lampa.Storage.get(PLUGIN_ID + '_lite_mode', '__unset__');
+      if (raw === '__unset__' || raw === undefined || raw === null || raw === '') {
+        var autoLite = isLegacyAndroidWebView();
+        boolCache.lite_mode = autoLite;
+        return autoLite;
+      }
+    } catch (eAutoL) {}
     return getBool('lite_mode', false);
   }
 
@@ -6800,6 +6824,8 @@
       if (document && document.body && document.body.classList) {
         if (isLiteMode()) document.body.classList.add('torshare-lite-mode');
         else document.body.classList.remove('torshare-lite-mode');
+        if (isLegacyAndroidWebView()) document.body.classList.add('ru-legacy-android');
+        else document.body.classList.remove('ru-legacy-android');
       }
     } catch (e) {}
   }
@@ -20114,33 +20140,54 @@
     } catch (e) {}
   }
 
+  var localSnapshotSaveTimer = null;
+  var lastAutoSyncPushAt = 0;
+  function scheduleDebouncedLocalSnapshotSave(delayMs) {
+    try {
+      if (localSnapshotSaveTimer) clearTimeout(localSnapshotSaveTimer);
+      localSnapshotSaveTimer = setTimeout(function () {
+        localSnapshotSaveTimer = null;
+        try { saveActiveProfileLocalSnapshot(); } catch (eSnapD) {}
+      }, typeof delayMs === 'number' ? delayMs : 350);
+    } catch (e) {}
+  }
+
   function scheduleSyncPush(reason, delayMs) {
     if (suppressSyncHooks) return;
     try {
       var acc = getActiveAccount();
       if (!acc) return;
-      saveActiveProfileLocalSnapshot();
+      scheduleDebouncedLocalSnapshotSave(350);
       var server = getEffectiveServerUrl(acc);
       var key = String(acc.token || acc.key || '').trim();
       if (!server || !key) return;
 
       updateAccountRecord(acc.id, { dirty: true });
-      var delay = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : 1200;
-      var targetAt = Date.now() + delay;
-      if (syncPushTimer && syncPushTimerTargetAt > 0 && syncPushTimerTargetAt <= targetAt) {
-        return;
+      var nowP = Date.now();
+      var baseDelay = (typeof delayMs === 'number' && delayMs >= 0) ? delayMs : 1800;
+      var isUrgent = (reason === 'manual' || reason === 'account_color' || reason === 'account_avatar');
+      var effectiveDelay = isUrgent ? baseDelay : Math.max(baseDelay, 1800);
+      if (!isUrgent && lastAutoSyncPushAt > 0) {
+        var cooldownRemain = (lastAutoSyncPushAt + 4500) - nowP;
+        if (cooldownRemain > effectiveDelay) effectiveDelay = cooldownRemain;
       }
       if (syncPushTimer) clearTimeout(syncPushTimer);
-      syncPushTimerTargetAt = targetAt;
+      syncPushTimerTargetAt = nowP + effectiveDelay;
       var schedAccId = acc.id;
       var schedGen = accountSwitchGen;
       syncPushTimer = setTimeout(function () {
         syncPushTimer = null;
         syncPushTimerTargetAt = 0;
+        if (localSnapshotSaveTimer) {
+          clearTimeout(localSnapshotSaveTimer);
+          localSnapshotSaveTimer = null;
+          try { saveActiveProfileLocalSnapshot(); } catch (eSnapF) {}
+        }
         var curNow = getActiveAccount();
         if (schedGen !== accountSwitchGen || !curNow || curNow.id !== schedAccId) return;
+        lastAutoSyncPushAt = Date.now();
         syncActiveAccount({ reason: reason || 'auto', manual: false });
-      }, delay);
+      }, effectiveDelay);
     } catch (e) {}
   }
 
@@ -24238,22 +24285,57 @@
           } catch (errDiff) {}
         });
 
-        // Возврат из внешнего Android-плеера в WebView: перечитываем Lampa.Timeline и обновляем прогресс на постерах
+        // Возврат из внешнего Android-плеера в WebView: плавное обновление таймлайна + авто-пересборка Главной на Android <= 10 после долгого плеера
         if (typeof document !== 'undefined' && typeof document.addEventListener === 'function' && !document._ruExtReturnListenerBound) {
           document._ruExtReturnListenerBound = true;
           var lastExtReturnAt = 0;
+          var lastDocHiddenAt = 0;
+          var extReturnBadgeTimer = null;
+          var extReturnRebuildTimer = null;
           function onReturnFromExternalPlayer() {
             try {
-              if (document.hidden) return;
-              var nowR = Date.now();
-              if (nowR - lastExtReturnAt < 1200) return;
-              lastExtReturnAt = nowR;
-              invalidateFileViewCache();
-              if (window.Lampa && Lampa.Timeline && typeof Lampa.Timeline.read === 'function') {
-                try { Lampa.Timeline.read(); } catch (eTlR) {}
+              if (document.hidden) {
+                lastDocHiddenAt = Date.now();
+                return;
               }
-              if (typeof decorateVisibleCardBadges === 'function') {
-                setTimeout(function () { try { invalidateFileViewCache(); decorateVisibleCardBadges(false); } catch (eDb) {} }, 350);
+              var nowR = Date.now();
+              if (nowR - lastExtReturnAt < 1800) return;
+              lastExtReturnAt = nowR;
+              var awayMs = lastDocHiddenAt > 0 ? (nowR - lastDocHiddenAt) : 0;
+              lastDocHiddenAt = 0;
+              if (extReturnBadgeTimer) { clearTimeout(extReturnBadgeTimer); extReturnBadgeTimer = null; }
+              var runSmoothRefresh = function () {
+                extReturnBadgeTimer = setTimeout(function () {
+                  extReturnBadgeTimer = null;
+                  try {
+                    invalidateFileViewCache();
+                    if (window.Lampa && Lampa.Timeline && typeof Lampa.Timeline.read === 'function') {
+                      try { Lampa.Timeline.read(); } catch (eTlR) {}
+                    }
+                    if (typeof decorateVisibleCardBadges === 'function') decorateVisibleCardBadges(false);
+                  } catch (eDb) {}
+                }, 600);
+              };
+              if (typeof window.requestAnimationFrame === 'function') {
+                window.requestAnimationFrame(runSmoothRefresh);
+              } else {
+                runSmoothRefresh();
+              }
+              var isLegacyOrLite = (typeof isLegacyAndroidWebView === 'function' && isLegacyAndroidWebView()) || (typeof isLiteMode === 'function' && isLiteMode());
+              if (isLegacyOrLite && awayMs >= 120000 && typeof reloadMain === 'function') {
+                if (extReturnRebuildTimer) clearTimeout(extReturnRebuildTimer);
+                extReturnRebuildTimer = setTimeout(function () {
+                  extReturnRebuildTimer = null;
+                  try {
+                    if (document.hidden) return;
+                    if (typeof isBlockingOverlayActive === 'function' && isBlockingOverlayActive()) return;
+                    var actRet = typeof getActiveAct === 'function' ? getActiveAct() : null;
+                    if (actRet && actRet.component && actRet.component !== 'main') return;
+                    var scrolledRet = typeof isMainScrolledDown === 'function' ? isMainScrolledDown() : false;
+                    if (scrolledRet) return;
+                    reloadMain((actRet && actRet.ru_mode) || currentMode, false);
+                  } catch (eReb) {}
+                }, 900);
               }
             } catch (eRet) {}
           }
