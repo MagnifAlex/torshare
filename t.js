@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.183';
+  var PLUGIN_VER = 'v0.99.184';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10069;
+  var PLUGIN_VER_NUM = 10070;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4435,8 +4435,21 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.183';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10069;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.184';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10070;
+
+  function tmdbGet(endpoint, params, onOk, onErr) {
+    try {
+      if (window.Lampa && Lampa.Api && Lampa.Api.sources && Lampa.Api.sources.tmdb && typeof Lampa.Api.sources.tmdb.get === 'function') {
+        Lampa.Api.sources.tmdb.get(endpoint, params || {}, onOk, onErr || function () {});
+        return true;
+      }
+    } catch (eTmdb) {}
+    if (typeof onErr === 'function') {
+      try { onErr(); } catch (eErr) {}
+    }
+    return false;
+  }
 
   function isAndroidTvDevice() {
     try {
@@ -25032,6 +25045,23 @@
     var preferredVoice = arguments.length > 6 ? arguments[6] : '';
     return _TCI.scoreTorrentCandidate(meta, cfg, targetSeason, isTv, strict, minEpisode, preferredVoice, (typeof isBadDvHash === 'function') ? isBadDvHash : null);
   }
+  function getParsedMetasCached(results, card, isTv) {
+    if (!Array.isArray(results) || !results.length) return [];
+    var cacheKey = String((card && card.id) || '') + ':' + (isTv ? '1' : '0') + ':' + results.length;
+    if (results._ruParsedMetasKey === cacheKey && Array.isArray(results._ruParsedMetas)) {
+      return results._ruParsedMetas;
+    }
+    var metas = [];
+    for (var i = 0; i < results.length; i++) {
+      metas.push(parseTorrentMeta(results[i], card, isTv));
+    }
+    try {
+      results._ruParsedMetasKey = cacheKey;
+      results._ruParsedMetas = metas;
+    } catch (eCacheM) {}
+    return metas;
+  }
+
   function pickBestTorrentFromResults(card, results, targetSeason, cfg, opts) {
     if (!Array.isArray(results) || !results.length) return null;
     var isTv = (typeof detectTvFromTorrentResults === 'function') ? detectTvFromTorrentResults(card, results) : isCardTv(card);
@@ -25039,13 +25069,15 @@
     var isDownload = !!(opts && opts.isDownload);
     var effectivePriority = isDownload ? 'quality' : ((cfg && cfg.priorityMode === 'quality') ? 'quality' : 'seeders');
     var preferredVoice = (opts && opts.preferredVoice) ? String(opts.preferredVoice) : (typeof getPreferredVoiceForCard === 'function' ? getPreferredVoiceForCard(card) : '');
-    var metas = [];
+    var metas = (typeof getParsedMetasCached === 'function')
+      ? getParsedMetasCached(results, card, isTv)
+      : results.map(function (r) { return parseTorrentMeta(r, card, isTv); });
     var hasCompleteOrStartPack = false;
-    for (var i = 0; i < results.length; i++) {
-      var pm = parseTorrentMeta(results[i], card, isTv);
-      metas.push(pm);
+    for (var i = 0; i < metas.length; i++) {
+      var pm = metas[i];
       if (isTv && pm.seeders > 0 && !pm.isCam && !pm.isPartialTail && !pm.isSingleEp && (pm.isComplete || pm.epFrom <= 1)) {
         hasCompleteOrStartPack = true;
+        break;
       }
     }
 
@@ -25154,15 +25186,17 @@
       }
 
       if (seedAlt) {
-        seedAlt._ru_seed_fallback = true;
-        seedAlt._ru_seed_fallback_from = winner.seeders;
-        winner = seedAlt;
+        var clonedAlt = Object.assign({}, seedAlt);
+        clonedAlt._ru_seed_fallback = true;
+        clonedAlt._ru_seed_fallback_from = winner.seeders;
+        winner = clonedAlt;
         usedFallback = true;
       }
     }
 
-    winner._softFallback = usedFallback;
-    return winner;
+    var finalWinner = Object.assign({}, winner);
+    finalWinner._softFallback = usedFallback;
+    return finalWinner;
   }
 
   function detectNewSeasonForWatchedSeries(card) {
@@ -27558,10 +27592,7 @@
       var targetSeason = resolveTargetSeasonForQuickPicks(safeCard, explicitSeason);
       var cfg = (typeof getBestTorrentConfig === 'function') ? getBestTorrentConfig() : { quality: '1080', hdr: 'any' };
 
-      var metas = [];
-      for (var i = 0; i < results.length; i++) {
-        metas.push(parseTorrentMeta(results[i], safeCard, isTv));
-      }
+      var metas = getParsedMetasCached(results, safeCard, isTv);
 
       var presets = [];
       var used = {};
@@ -27623,6 +27654,23 @@
           return m && m.item && !isUsed(m.item) && !m.isCam && filterFn(m);
         });
         if (!cands.length) return null;
+        if (isTv && targetSeason > 0 && mode !== 'all_seasons') {
+          var exactSeasonCands = cands.filter(function (m) {
+            return m.seasons && m.seasons.length === 1 && m.seasons[0] === targetSeason;
+          });
+          var exactSeeded = exactSeasonCands.filter(function (m) { return m.seeders > 0; });
+          if (exactSeeded.length) {
+            cands = exactSeeded;
+          } else {
+            var inclSeasonCands = cands.filter(function (m) {
+              return m.seasons && m.seasons.length > 0 && m.seasons.indexOf(targetSeason) !== -1;
+            });
+            var inclSeeded = inclSeasonCands.filter(function (m) { return m.seeders > 0; });
+            if (inclSeeded.length) cands = inclSeeded;
+            else if (exactSeasonCands.length) cands = exactSeasonCands;
+            else if (inclSeasonCands.length) cands = inclSeasonCands;
+          }
+        }
         var withSeeds = cands.filter(function (m) { return m.seeders > 0; });
         var pool = withSeeds.length ? withSeeds : cands;
         var win = null;
@@ -28234,9 +28282,20 @@
 
               updatePreview(model.episodes[model.initial_focus_index] || model.episodes[0]);
 
-              var $descrWrap = $render.find('.full-descr__text, .full-start__description, .full-start-new__description').first();
-              if ($descrWrap.length) $descrWrap.after($strip);
+              var $descrBlock = $render.find('.full-descr, .full-descr-new').first();
+              var $descrInline = $render.find('.full-start__description, .full-start-new__description, .full-descr__text').first();
+              if ($descrBlock.length) $descrBlock.after($strip);
+              else if ($descrInline.length) $descrInline.after($strip);
               else $host.after($strip);
+              if (typeof debugTrace === 'function') {
+                debugTrace('CARD', 'episodes_strip_mounted', {
+                  id: card.id,
+                  season: model.season_number,
+                  count: model.episodes.length,
+                  focusIdx: model.initial_focus_index,
+                  target: $descrBlock.length ? 'full-descr' : ($descrInline.length ? 'inline-descr' : 'host')
+                });
+              }
 
               if (focusCardEl && typeof focusCardEl.scrollIntoView === 'function') {
                 setTimeout(function () {
@@ -28292,12 +28351,18 @@
         }
         if (validSeas.length <= 1) return null;
         var $pills = $('<div class="ru-card-season-pills"></div>');
+        var lastPillTap = { sn: 0, ts: 0 };
         validSeas.forEach(function (sn) {
-          var $p = $('<div class="ru-card-season-pill selector' + (sn === activeSn ? ' is-active' : '') + '">Сезон ' + sn + '</div>');
+          var $p = $('<div class="ru-card-season-pill selector' + (sn === activeSn ? ' is-active' : '') + '" data-season="' + sn + '">Сезон ' + sn + '</div>');
           $p.on('hover:enter click', function (ev) {
             if (ev && ev.stopPropagation) ev.stopPropagation();
+            var nowTs = Date.now();
+            if (lastPillTap.sn === sn && (nowTs - lastPillTap.ts) < 350) return;
+            lastPillTap = { sn: sn, ts: nowTs };
             if (selectedCardSeason === sn) return;
             selectedCardSeason = sn;
+            $pills.find('.ru-card-season-pill').removeClass('is-active');
+            $p.addClass('is-active');
             onPickSeason(sn);
           });
           $pills.append($p);
@@ -28331,13 +28396,25 @@
             $host.remove();
             return;
           }
-          var $pills = buildSeasonPillsElement(tSeason, function (pickedSn) {
-            renderFromResults(list, pickedSn);
-            mountSeasonEpisodesStrip(pickedSn);
-          });
-          $host.empty();
-          if ($pills) $host.append($pills);
-          $host.append($wrap);
+          var $existingPills = $host.find('.ru-card-season-pills').first();
+          var isSeasonSwitch = $existingPills.length > 0;
+          if (!isSeasonSwitch) {
+            var $pills = buildSeasonPillsElement(tSeason, function (pickedSn) {
+              renderFromResults(list, pickedSn);
+              mountSeasonEpisodesStrip(pickedSn);
+            });
+            $host.empty();
+            if ($pills) $host.append($pills);
+            $host.append($wrap);
+          } else {
+            $existingPills.find('.ru-card-season-pill').each(function () {
+              var pSn = Number(this.getAttribute('data-season') || 0);
+              if (pSn === tSeason) $(this).addClass('is-active');
+              else $(this).removeClass('is-active');
+            });
+            $host.find('.ru-quick-picks-wrap, .ru-card-quick-loading').remove();
+            $host.append($wrap);
+          }
           try {
             var ctrlM = (window.Lampa && Lampa.Controller && typeof Lampa.Controller.enabled === 'function')
               ? Lampa.Controller.enabled()
