@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.210';
+  var PLUGIN_VER = 'v0.99.211';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10096;
+  var PLUGIN_VER_NUM = 10097;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -3181,7 +3181,14 @@
         { episode_number: 3, name: 'Финал', overview: 'Спойлер финала!', air_date: '2026-04-15', runtime: 55, vote_average: 8.5, still_path: '/e3.jpg' }
       ]
     }, { progress: { season: 1, episode: 2, percent: 45 }, today_ymd: '2027-01-02' });
-    if (!sm || sm.initial_focus_index !== 1 || sm.watched_count !== 1 || sm.episodes[0].panel_preview.mode !== 'episode_overview' || sm.episodes[1].panel_preview.mode !== 'prev_recap' || sm.episodes[2].panel_preview.mode !== 'spoiler_hidden') {
+    var smClean = buildSeasonEpisodesModelHeadless({
+      season_number: 1,
+      episodes: [
+        { episode_number: 1, name: 'Episode 1', overview: '', air_date: '2026-04-01' },
+        { episode_number: 2, name: 'Эпизод #2', overview: '', air_date: '2027-06-01' }
+      ]
+    }, { today_ymd: '2027-01-02' });
+    if (!sm || sm.initial_focus_index !== 1 || sm.watched_count !== 1 || sm.episodes[0].panel_preview.mode !== 'episode_overview' || sm.episodes[1].panel_preview.mode !== 'prev_recap' || sm.episodes[2].panel_preview.mode !== 'spoiler_hidden' || !smClean || smClean.episodes[0].name !== 'Серия 1' || smClean.episodes[1].status !== 'unaired' || smClean.episodes[1].can_play !== false) {
       throw new Error('selfTest failed: season_episodes');
     }
     checks.push('season_episodes');
@@ -3199,7 +3206,11 @@
       { title: 'Дюна', release_date: '2024-03-01', overview: 'История Пола Атрейдеса.' },
       { torrent: { Title: 'Dune.2024.2160p.HDR.WEB-DL.Dub.mkv', size_bytes: 15247133900 } }
     );
-    if (!prm || prm.kind !== 'movie_overview' || !prm.meta_line || prm.meta_line.indexOf('4K') === -1 || prm.meta_line.indexOf('HDR') === -1 || prm.meta_line.indexOf('ГБ') === -1) {
+    var prmMeta = buildPreloadRecapModelHeadless(
+      { title: 'Фильм без описания', release_date: '2026-02-10', overview: '' },
+      { torrent: { Title: 'NoOverview.2026.1080p.WEB-DL.mkv', size_bytes: 5368709120 } }
+    );
+    if (!prm || prm.kind !== 'movie_overview' || !prm.meta_line || prm.meta_line.indexOf('4K') === -1 || prm.meta_line.indexOf('HDR') === -1 || prm.meta_line.indexOf('ГБ') === -1 || !prmMeta || prmMeta.kind !== 'meta_only' || !prmMeta.meta_line || prmMeta.meta_line.indexOf('1080p') === -1 || prmMeta.meta_line.indexOf('ГБ') === -1) {
       throw new Error('selfTest failed: preload_recap');
     }
     checks.push('preload_recap');
@@ -4247,6 +4258,13 @@
     return d + ' ' + RU_MONTHS_SHORT[mo - 1] + ' ' + m[1];
   }
 
+  function cleanEpTitleHeadless(nm) {
+    var s = String(nm || '').trim();
+    if (!s) return '';
+    if (/^(?:серия|эпизод|выпуск|episode|ep\.?|part|часть)\s*#?\d+\s*$/i.test(s)) return '';
+    return s;
+  }
+
   function buildSeasonEpisodesModelHeadless(tmdbSeasonDetail, opts) {
     var s = (tmdbSeasonDetail && typeof tmdbSeasonDetail === 'object') ? tmdbSeasonDetail : {};
     var o = (opts && typeof opts === 'object') ? opts : {};
@@ -4266,6 +4284,7 @@
       ? o.today_ymd.slice(0, 10)
       : new Date().toISOString().slice(0, 10);
     var spoilerShield = (o.spoiler_shield !== false);
+    var hideUnaired = (o.hide_unaired === true);
     var prevSeasonLast = (o.prev_season_last_episode && typeof o.prev_season_last_episode === 'object') ? o.prev_season_last_episode : null;
     var seasonOverview = String(s.overview || '').trim();
     var seasonName = String(s.name || ('Сезон ' + sn)).trim();
@@ -4286,11 +4305,13 @@
       var ep = rawEps[i];
       if (!ep) continue;
       var epNum = Number(ep.episode_number) || (i + 1);
-      var epName = String(ep.name || ('Серия ' + epNum)).trim();
+      var cleanedEpName = cleanEpTitleHeadless(ep.name);
+      var epName = cleanedEpName || ('Серия ' + epNum);
       var epOverview = String(ep.overview || '').trim();
       var airDate = String(ep.air_date || '').slice(0, 10);
       var airDateRu = formatRuDateShortHeadless(airDate);
       var isUnaired = !!(airDate && /^\d{4}-\d{2}-\d{2}$/.test(airDate) && airDate > todayYmd);
+      if (isUnaired && hideUnaired) continue;
       var rt = Number(ep.runtime) || 0;
       var rtText = rt > 0 ? (rt + ' мин') : '';
       var voteAvg = Math.round((Number(ep.vote_average) || 0) * 10) / 10;
@@ -4339,7 +4360,7 @@
           prevEpNum = Number(prevSeasonLast.episode) || 0;
         }
         var prevOv = prevObj ? String(prevObj.overview || '').trim() : '';
-        var prevName = prevObj ? String(prevObj.name || '').trim() : '';
+        var prevName = prevObj ? cleanEpTitleHeadless(prevObj.name) : '';
         if (prevOv) {
           preview = {
             mode: 'prev_recap',
@@ -4487,12 +4508,7 @@
       if (s.length <= lim) return s;
       return s.slice(0, lim - 1).replace(/[\s,.;:!?-]+$/, '') + '…';
     };
-    var cleanEpTitle = function (nm) {
-      var s = String(nm || '').trim();
-      if (!s) return '';
-      if (/^(?:серия|эпизод|выпуск|episode|ep\.?|part|часть)\s*#?\d+\s*$/i.test(s)) return '';
-      return s;
-    };
+    var cleanEpTitle = cleanEpTitleHeadless;
     var p2 = function (n) { return n < 10 ? ('0' + n) : String(n); };
     var formatSizeStr = function (tObj) {
       if (!tObj || typeof tObj !== 'object') return '';
@@ -4566,6 +4582,14 @@
         kind: isTv ? 'series_overview' : 'movie_overview',
         label: isTv ? 'О сериале' : 'О фильме',
         text: cardOv,
+        meta_line: metaLine
+      };
+    }
+    if (metaLine) {
+      return {
+        kind: 'meta_only',
+        label: '',
+        text: '',
         meta_line: metaLine
       };
     }
@@ -4665,7 +4689,7 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.210';
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.211';
   var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10096;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
@@ -23196,7 +23220,7 @@
           cur_episode_meta: curEpMetaPre,
           torrent: preloadTorObj
         });
-        if (!model || !model.text) return;
+        if (!model || (!model.text && !model.meta_line)) return;
         var sig = renderKey + '|' + model.kind + '|' + model.label;
         var resolvePreloadTorrentInfo = function (cObj) {
           var tObj = (preloadRecapCardCtx && preloadRecapCardCtx.torrent) || null;
@@ -23327,8 +23351,10 @@
         $box.attr('data-ru-recap-sig', sig);
         $box.attr('data-ru-started-at', String(Date.now()));
         $box.find('.ru-preload-recap-box__meta').text(model.meta_line || buildPreloadMetaLine(cardObj));
-        $box.find('.ru-preload-recap-box__title').text(model.label);
-        $box.find('.ru-preload-recap-box__text').attr('lang', /[а-яё]/i.test(model.text) ? 'ru' : 'en').attr('data-ru-full-text', model.text).text(model.text);
+        var $titleEl = $box.find('.ru-preload-recap-box__title').text(model.label || '');
+        if (!model.label) $titleEl.hide();
+        var $textEl = $box.find('.ru-preload-recap-box__text').attr('lang', /[а-яё]/i.test(model.text) ? 'ru' : 'en').attr('data-ru-full-text', model.text || '').text(model.text || '');
+        if (!model.text) $textEl.hide();
         window.$(liveContainer).append($box);
         layoutPreloadRecapInContainer(liveContainer, $box[0], titleHint);
         ensurePreloadRecapMutationGuard();
