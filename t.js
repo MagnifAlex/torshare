@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.193';
+  var PLUGIN_VER = 'v0.99.194';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10079;
+  var PLUGIN_VER_NUM = 10080;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.193';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10079;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.194';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10080;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -22423,6 +22423,7 @@
         boxEl.style.top = '';
         boxEl.style.maxHeight = '';
         boxEl.style.display = '';
+        boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
         return;
       }
 
@@ -22494,6 +22495,7 @@
           boxEl.classList.add('ru-preload-recap-box--clipped');
         }
       }
+      boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
       boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH);
     } catch (eLay) {}
   }
@@ -22572,6 +22574,11 @@
         var sig = renderKey + '|' + model.kind + '|' + model.label;
         var existing = document.getElementById('ru-preload-recap-overlay');
         if (existing && existing.parentNode === liveContainer && existing.getAttribute('data-ru-recap-sig') === sig) {
+          var curRect = typeof liveContainer.getBoundingClientRect === 'function' ? liveContainer.getBoundingClientRect() : null;
+          var curVp = curRect ? (Math.round(curRect.width / 8) + 'x' + Math.round(curRect.height / 8)) : '';
+          if (curVp && existing.getAttribute('data-ru-layout-vp') === curVp) {
+            return;
+          }
           layoutPreloadRecapInContainer(liveContainer, existing, titleHint);
           return;
         }
