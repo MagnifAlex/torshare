@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.189';
+  var PLUGIN_VER = 'v0.99.190';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10075;
+  var PLUGIN_VER_NUM = 10076;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.189';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10075;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.190';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10076;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6519,16 +6519,18 @@
         'body.ru-kids-profile:not(.ru-kids-allow-torrents) .full-start__button.view--torrent, body.ru-kids-profile:not(.ru-kids-allow-torrents) .ru-card-quick-torrents, body.ru-kids-profile .ru-head-help { display: none !important; }';
       style.textContent += '\n.ru-introdb-skip-btn { position: fixed; right: 3.2em; bottom: 6.2em; z-index: 999999 !important; display: inline-flex; align-items: center; gap: 0.6em; padding: 0.78em 1.35em; border-radius: 0.75em; background: rgba(16, 20, 30, 0.92); border: 2px solid #f5c518; color: #ffffff; font-size: 1.15em; font-weight: 700; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.65); cursor: pointer; transition: transform 0.16s ease, background 0.16s ease; }\n.ru-introdb-skip-btn.focus, .ru-introdb-skip-btn:hover { background: #f5c518; color: #11131a; transform: scale(1.05); }\n.ru-introdb-skip-hint { font-size: 0.76em; opacity: 0.85; padding: 0.14em 0.48em; border-radius: 0.35em; background: rgba(255, 255, 255, 0.16); }\n.ru-introdb-skip-btn.focus .ru-introdb-skip-hint { background: rgba(0, 0, 0, 0.18); }';
       style.textContent += '\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view, .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
-        '.ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
-        '.ru-preload-recap-box { position: fixed; left: 50%; transform: translateX(-50%); bottom: 4.8em; width: min(88vw, 42em); z-index: 99999; padding: 0.85em 1.15em; border-radius: 0.72em; background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(250, 204, 21, 0.32); border-left: 3.5px solid #facc15; pointer-events: none; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.65); }\n' +
-        '.ru-preload-recap-box__title { font-size: 0.86em; font-weight: 700; color: #facc15; letter-spacing: 0.02em; margin-bottom: 0.35em; text-transform: uppercase; }\n' +
-        '.ru-preload-recap-box__text { font-size: 0.96em; line-height: 1.42; color: rgba(241, 245, 249, 0.95); display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 17.5em !important; max-width: 17.5em !important; flex: 0 0 17.5em !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__view, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__view, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__view, .card.ru-card--watching-16x9 .card__view, .card:has(.card__img[src*="#ru16x9"]) .card__view { padding-bottom: 56.25% !important; border-radius: 0.72em !important; overflow: hidden !important; background: #141822 !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img, .card:has(.card__img[src*="#ru16x9"]) .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
+        'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch, .card:has(.card__img[src*="#ru16x9"]) .card__icons, .card:has(.card__img[src*="#ru16x9"]) .card__play, .card:has(.card__img[src*="#ru16x9"]) .card__type, .card:has(.card__img[src*="#ru16x9"]) .card__vote { display: none !important; }\n' +
+        '.ru-preload-recap-box { position: fixed; left: 50%; top: 57.5%; transform: translateX(-50%); width: min(84vw, 38em); z-index: 99999; padding: 0.35em 0.6em; background: none; border: none; box-shadow: none; pointer-events: none; text-align: center; }\n' +
+        '.ru-preload-recap-box__title { font-size: 0.78em; font-weight: 700; color: rgba(250, 204, 21, 0.92); letter-spacing: 0.08em; margin-bottom: 0.38em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.95); }\n' +
+        '.ru-preload-recap-box__text { font-size: 0.96em; font-weight: 400; line-height: 1.45; color: rgba(255, 255, 255, 0.88); text-shadow: 0 2px 12px rgba(0,0,0,0.96), 0 0 24px rgba(0,0,0,0.75); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }\n' +
+        '@media (orientation: portrait) { .ru-preload-recap-box { top: 56.5%; width: 86vw; } }\n' +
+        '@media (orientation: landscape) and (max-height: 520px) { .ru-preload-recap-box { top: 57%; } .ru-preload-recap-box__text { -webkit-line-clamp: 3; font-size: 0.9em; } }\n' +
         '.ru-watching-play-icon { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 2.35em; height: 2.35em; border-radius: 50%; background: rgba(15, 23, 42, 0.72); border: 2px solid rgba(250, 204, 21, 0.9); color: #facc15; display: flex; align-items: center; justify-content: center; font-size: 0.92em; padding-left: 0.14em; pointer-events: none; z-index: 4; box-shadow: 0 4px 14px rgba(0,0,0,0.55); transition: transform 0.15s ease, background 0.15s ease; }\n' +
         '.card.ru-card--watching-16x9.focus .ru-watching-play-icon, .card.ru-card--watching-16x9:hover .ru-watching-play-icon { transform: translate(-50%, -50%) scale(1.12); background: rgba(250, 204, 21, 0.95); color: #0b0f17; }\n' +
-        '@media (orientation: portrait) { .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
+        '@media (orientation: portrait) { body.ru-watching-first-16x9 .activity--active .items-line:first-child .card, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card, .ru-watching-line-16x9 .card.ru-card--watching-16x9, .card.ru-card--watching-16x9, .card:has(.card__img[src*="#ru16x9"]) { width: 64vw !important; width: clamp(16.5em, 64vw, 24em) !important; max-width: 64vw !important; max-width: clamp(16.5em, 64vw, 24em) !important; flex: 0 0 64vw !important; flex: 0 0 clamp(16.5em, 64vw, 24em) !important; } .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-watching-play-icon, .card.ru-card--watching-16x9 .ru-watching-play-icon { width: 2.85em; height: 2.85em; font-size: 1.08em; } }\n' +
         '@supports (content-visibility: auto) { .items-line { content-visibility: auto; contain-intrinsic-size: auto 24em; } }\n' +
         '.items-line { contain: layout style; }\n.items-line .card { contain: layout style; }\nbody.ru-scrolling .head__action.ru-head-best12m.is-active, body.ru-scrolling .ru-tl-led--checking { animation-play-state: paused !important; }\nbody.torshare-lite-mode .ru-card-badge, body.torshare-lite-mode .ru-menu-badge { box-shadow: none !important; transition: none !important; backdrop-filter: none !important; }\nbody.torshare-lite-mode .selectbox, body.torshare-lite-mode .modal { backdrop-filter: none !important; }';
       if (!existing) (document.head || document.documentElement).appendChild(style);
@@ -6885,7 +6887,7 @@
       source: 'tmdb',
       original_language: card.original_language || '',
       genre_ids: Array.isArray(card.genre_ids) ? card.genre_ids.slice(0, 8) : [],
-      poster_path: card.poster_path || '',
+      poster_path: card._ru_orig_poster_path || card.poster_path || '',
       backdrop_path: card.backdrop_path || '',
       overview: slim ? '' : (card.overview || ''),
       vote_average: card.vote_average || 0
@@ -12357,9 +12359,21 @@
         var tagged = chosen.indexOf('#ru16x9') === -1 ? (chosen + '#ru16x9') : chosen;
         card.img = tagged;
         card._ru_watching_img = tagged;
+        if (art.kind !== 'poster_cover' && card.poster_path) {
+          card._ru_orig_poster_path = card._ru_orig_poster_path || card.poster_path;
+          card.poster_path = '';
+        }
       }
     } catch (ePrep16) {}
     return card;
+  }
+
+  function syncWatchingFirstRowBodyClass(isWatchingFirst) {
+    try {
+      if (typeof document !== 'undefined' && document.body && document.body.classList) {
+        document.body.classList.toggle('ru-watching-first-16x9', !!isWatchingFirst);
+      }
+    } catch (eSyncB) {}
   }
 
   function installWatching16x9MakerHook() {
@@ -12423,6 +12437,7 @@
         }
         return copy;
       }).filter(Boolean);
+      syncWatchingFirstRowBodyClass(list.length > 0);
 
       call({
         title: 'Смотрю сейчас',
@@ -15664,6 +15679,19 @@
 
       if (window.Lampa && Lampa.Listener) {
         Lampa.Listener.follow('activity', function (e) {
+          try {
+            if (e && e.object && e.object.card && e.object.card._ru_orig_poster_path && !e.object.card.poster_path) {
+              e.object.card.poster_path = e.object.card._ru_orig_poster_path;
+            }
+            if (e && (e.type === 'start' || e.type === 'forward' || e.type === 'backward') && typeof syncWatchingFirstRowBodyClass === 'function') {
+              var compNm = e.component || (e.object && e.object.component) || '';
+              if (compNm === 'main') {
+                syncWatchingFirstRowBodyClass(typeof shouldShowWatchingRow === 'function' ? shouldShowWatchingRow() : false);
+              } else if (compNm) {
+                syncWatchingFirstRowBodyClass(false);
+              }
+            }
+          } catch (eActW) {}
           try {
             var comp = (e && e.component) || (e && e.object && e.object.component) || '';
             var evType = e && e.type ? String(e.type) : '';
