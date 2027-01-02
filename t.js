@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.203';
+  var PLUGIN_VER = 'v0.99.205';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10089;
+  var PLUGIN_VER_NUM = 10091;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.203';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10089;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.205';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10091;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6524,22 +6524,31 @@
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__img, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__img, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__img, .card.ru-card--watching-16x9 .card__img { width: 100% !important; height: 100% !important; object-fit: cover !important; object-position: center 22% !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__icons, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__play, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__type, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__vote, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__icons, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__type, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__icons, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__play, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__type, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__vote, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .ru-card-badge--watch { display: none !important; }\n' +
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
-        '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(88%, 42em); z-index: 6; padding: 0.35em 0.65em; background: radial-gradient(ellipse at center, rgba(6, 10, 18, 0.42) 0%, rgba(6, 10, 18, 0.14) 68%, transparent 100%); border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
+        ':root { --ru-sat: env(safe-area-inset-top, 0px); --ru-sal: env(safe-area-inset-left, 0px); }\n' +
+        '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(88%, 42em); z-index: 6; padding: 0.35em 0.65em; background: radial-gradient(ellipse at center, rgba(6, 10, 18, 0.38) 0%, rgba(6, 10, 18, 0.12) 68%, transparent 100%); border: none; box-shadow: none; pointer-events: none; text-align: left; box-sizing: border-box; opacity: 0; transition: opacity 0.22s ease-out; }\n' +
+        '.ru-preload-recap-box--visible { opacity: 1; }\n' +
         '.ru-preload-recap-box--left { transform: none; text-align: left; padding: 0.3em 0.5em 0.3em 0; background: none; }\n' +
         '.ru-preload-recap-box--tv { width: min(72%, 46em); }\n' +
         '.ru-preload-recap-box--land-sm { width: 86%; max-width: 44em; }\n' +
-        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 44em; max-height: none !important; margin: 0.7em auto 0.2em; background: none; }\n' +
-        '.ru-preload-recap-box__title { font-size: clamp(13px, 3.4vw, 16px); font-weight: 700; color: rgba(250, 204, 21, 0.96); letter-spacing: 0.08em; margin-bottom: 0.48em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
-        '.ru-preload-recap-box__text { font-size: clamp(16px, 4.5vw, 20px); font-weight: 400; line-height: 1.48; color: rgba(255, 255, 255, 0.95); text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 28px rgba(0,0,0,0.82); white-space: normal; word-wrap: break-word; }\n' +
-        '.ru-preload-recap-box--tv .ru-preload-recap-box__title { font-size: clamp(14px, 1.35vw, 20px); margin-bottom: 0.5em; }\n' +
-        '.ru-preload-recap-box--tv .ru-preload-recap-box__text { font-size: clamp(19px, 1.8vw, 28px); line-height: 1.5; }\n' +
-        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__title { font-size: clamp(12px, 1.75vw, 14px); margin-bottom: 0.35em; }\n' +
-        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__text { font-size: clamp(15px, 2.15vw, 18px); line-height: 1.42; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: clamp(11px, 3vw, 14px); margin-bottom: 0.3em; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(14px, 3.8vw, 17px); line-height: 1.38; }\n' +
-        '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(13.5px, 1.9vw, 16px); line-height: 1.35; }\n' +
+        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 44em; max-height: none !important; margin: 0.7em auto 0.2em; background: none; opacity: 1; }\n' +
+        '.ru-preload-recap-box__meta { font-size: clamp(11px, 2.8vw, 13px); font-weight: 500; color: rgba(226, 232, 240, 0.78); letter-spacing: 0.02em; margin-bottom: 0.52em; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
+        '.ru-preload-recap-box__meta:empty { display: none; }\n' +
+        '.ru-preload-recap-box__title { font-size: clamp(11.5px, 3vw, 14px); font-weight: 700; color: rgba(250, 204, 21, 0.96); letter-spacing: 0.08em; margin-bottom: 0.42em; text-align: left; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
+        '.ru-preload-recap-box__text { font-size: clamp(13.5px, 3.65vw, 16.5px); font-weight: 400; line-height: 1.46; color: rgba(255, 255, 255, 0.94); text-align: justify; text-justify: inter-word; text-align-last: left; -webkit-hyphens: auto; hyphens: auto; text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 28px rgba(0,0,0,0.82); white-space: normal; word-wrap: break-word; }\n' +
+        '.ru-preload-recap-box__status { margin-top: 0.65em; font-size: clamp(11px, 2.7vw, 12.5px); font-weight: 500; color: rgba(253, 224, 71, 0.88); text-align: left; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
+        '.ru-preload-recap-box__status:empty { display: none; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__meta { font-size: clamp(12.5px, 1.15vw, 17px); }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__title { font-size: clamp(13px, 1.2vw, 18px); margin-bottom: 0.45em; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__text { font-size: clamp(17px, 1.55vw, 24px); line-height: 1.48; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__meta { font-size: clamp(10.5px, 1.4vw, 12.5px); margin-bottom: 0.36em; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__title { font-size: clamp(11px, 1.45vw, 13px); margin-bottom: 0.32em; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__text { font-size: clamp(13px, 1.7vw, 15.5px); line-height: 1.42; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: clamp(10.5px, 2.7vw, 13px); margin-bottom: 0.28em; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(12.5px, 3.3vw, 15px); line-height: 1.38; }\n' +
+        '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(12px, 1.55vw, 14.5px); line-height: 1.35; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
-        '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.42) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
+        '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.74) 0%, rgba(4, 8, 16, 0.44) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
+        '.ru-preload-scrim-portrait::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0; background: linear-gradient(to bottom, rgba(4, 8, 16, 0.78) 0%, rgba(4, 8, 16, 0.28) 48%, rgba(4, 8, 16, 0.68) 100%); pointer-events: none; z-index: 1; }\n' +
         '.ru-preload-title-noanim { animation: none !important; -webkit-animation: none !important; transition: none !important; }\n' +
         '.ru-preload-title-shifted { animation: none !important; -webkit-animation: none !important; transition: none !important; will-change: transform; transform: var(--ru-title-tf, none) !important; transform-origin: var(--ru-title-tfo, center top) !important; text-align: var(--ru-title-ta, inherit) !important; }\n' +
         '.ru-preload-title-shifted--ib { display: inline-block !important; }\n' +
@@ -22440,6 +22449,34 @@
       var target = (el.children && el.children.length === 2 && el.firstElementChild && String(el.firstElementChild.textContent || '').trim()) ? el.firstElementChild : el;
       var fallback = typeof target.getBoundingClientRect === 'function' ? target.getBoundingClientRect() : (typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null);
       if (typeof document !== 'undefined' && typeof document.createRange === 'function') {
+        // Measure tight TEXT_NODE glyph rects to exclude wrapper padding/line-height boxes (e.g. .media-loading__mark)
+        var tTop = Infinity, tBot = -Infinity, tLeft = Infinity, tRight = -Infinity, foundText = false;
+        var collectText = function (node) {
+          if (!node) return;
+          if (node.nodeType === 3) {
+            if (String(node.nodeValue || '').trim()) {
+              var tr = document.createRange();
+              tr.selectNodeContents(node);
+              var br = tr.getBoundingClientRect();
+              if (br && br.width >= 4 && br.height >= 4) {
+                if (br.top < tTop) tTop = br.top;
+                if (br.bottom > tBot) tBot = br.bottom;
+                if (br.left < tLeft) tLeft = br.left;
+                if (br.right > tRight) tRight = br.right;
+                foundText = true;
+              }
+            }
+            return;
+          }
+          var kids = node.childNodes;
+          if (kids && kids.length) {
+            for (var ci = 0; ci < kids.length; ci++) collectText(kids[ci]);
+          }
+        };
+        collectText(target);
+        if (foundText && isFinite(tTop) && isFinite(tBot) && (tRight - tLeft) >= 10 && (tBot - tTop) >= 8) {
+          return { top: tTop, bottom: tBot, left: tLeft, right: tRight, width: tRight - tLeft, height: tBot - tTop };
+        }
         var range = document.createRange();
         range.selectNodeContents(target);
         var rr = range.getBoundingClientRect();
@@ -22454,7 +22491,7 @@
   function resetShiftedPreloadTitles(container) {
     try {
       if (!container || typeof container.querySelectorAll !== 'function') return;
-      if (container.classList) container.classList.remove('ru-preload-scrim-left');
+      if (container.classList) container.classList.remove('ru-preload-scrim-left', 'ru-preload-scrim-portrait');
       if (container.style && typeof container.style.removeProperty === 'function') {
         container.style.removeProperty('--ru-title-tf');
         container.style.removeProperty('--ru-title-tfo');
@@ -22571,13 +22608,21 @@
           if (ur && ur.top < unionTop) unionTop = ur.top;
           if (ur && ur.left < unionLeft) unionLeft = ur.left;
         }
-        var targetTopRatio = isCompactLand ? 0.03 : (isLargeLand ? 0.07 : (textLen > 140 ? 0.08 : 0.13));
+        var satPx = 0, salPx = 0;
+        try {
+          if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function' && document && document.documentElement) {
+            var rootCs = window.getComputedStyle(document.documentElement);
+            satPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sat')) || 0));
+            salPx = Math.max(0, Math.min(64, parseFloat(rootCs.getPropertyValue('--ru-sal')) || 0));
+          }
+        } catch (eSat) {}
+        var targetTopRatio = isCompactLand ? 0.045 : (isLargeLand ? 0.055 : 0.045);
         var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
-        var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
+        var desiredTopAbs = cRect.top + Math.round(satPx) + Math.max(isCompactLand ? 14 : 20, Math.round(cRect.height * targetTopRatio));
         var dy = Math.round(desiredTopAbs - unionTop);
         if (dy > 0) dy = 0; // only lift upward, never push downward
         var dx = 0;
-        var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.055 : 0.06));
+        var desiredLeftAbs = cRect.left + Math.round(salPx) + Math.round(cRect.width * (isCompactLand ? 0.055 : 0.06));
         if (isLandscape) {
           dx = Math.round(desiredLeftAbs - unionLeft);
         }
@@ -22649,9 +22694,10 @@
         if (container.classList) container.classList.add('ru-preload-scrim-left');
       } else {
         boxEl.style.left = '';
+        if (container.classList) container.classList.add('ru-preload-scrim-portrait');
       }
 
-      var gapBelowTitle = isCompactLand ? 8 : (isLargeLand ? 16 : 14);
+      var gapBelowTitle = isCompactLand ? 14 : (isLargeLand ? 22 : 20);
       var safeTop = titleBottom > cRect.top
         ? Math.round(titleBottom - cRect.top + gapBelowTitle)
         : Math.round(cRect.height * (isLandscape ? 0.34 : 0.42));
@@ -22669,9 +22715,27 @@
       boxEl.style.top = safeTop + 'px';
       boxEl.style.maxHeight = availableH + 'px';
 
-      // Adaptive fit: full large text -> compact step -> soft fade ONLY if genuinely overflowing
+      // Restore full text before re-measuring (important after portrait <-> landscape rotation)
+      var txtNodeEl = boxEl.querySelector('.ru-preload-recap-box__text');
+      var fullRawText = txtNodeEl ? String(txtNodeEl.getAttribute('data-ru-full-text') || txtNodeEl.textContent || '') : '';
+      if (txtNodeEl && fullRawText && txtNodeEl.textContent !== fullRawText) txtNodeEl.textContent = fullRawText;
+
+      // Adaptive fit: full text -> compact step -> clean sentence-boundary trim -> soft fade safety net
       if (boxEl.scrollHeight > availableH + 2) {
         boxEl.classList.add('ru-preload-recap-box--compact');
+        if (boxEl.scrollHeight > availableH + 2 && txtNodeEl && fullRawText.length > 90) {
+          var sents = fullRawText.match(/[^.!?]+[.!?]+(?:\s+|$)/g);
+          if (sents && sents.length > 1) {
+            var trimmedOk = false;
+            for (var sc = sents.length - 1; sc >= 1; sc--) {
+              var cand = sents.slice(0, sc).join('').trim();
+              if (cand.length < 40) break;
+              txtNodeEl.textContent = cand;
+              if (boxEl.scrollHeight <= availableH + 2) { trimmedOk = true; break; }
+            }
+            if (!trimmedOk) txtNodeEl.textContent = fullRawText;
+          }
+        }
         if (boxEl.scrollHeight > availableH + 2) {
           boxEl.classList.add('ru-preload-recap-box--clipped');
         }
@@ -22689,6 +22753,11 @@
         }
       }
       boxEl.style.visibility = '';
+      if (typeof window !== 'undefined' && typeof window.requestAnimationFrame === 'function') {
+        window.requestAnimationFrame(function () { try { if (boxEl && boxEl.classList) boxEl.classList.add('ru-preload-recap-box--visible'); } catch (eFade) {} });
+      } else if (boxEl.classList) {
+        boxEl.classList.add('ru-preload-recap-box--visible');
+      }
       boxEl.setAttribute('data-ru-layout-vp', Math.round(cRect.width / 8) + 'x' + Math.round(cRect.height / 8));
       boxEl.setAttribute('data-ru-layout-dim', Math.round(cRect.width) + 'x' + Math.round(cRect.height) + ':' + safeTop + ':' + availableH + ':' + (useLeftMode ? 'L' : 'C') + ':' + (titleWasShifted ? 'T1' : 'T0'));
       if (typeof isDebugTraceEnabled === 'function' && isDebugTraceEnabled() && typeof debugTrace === 'function') {
@@ -22823,8 +22892,48 @@
         var model = window.TorShareCore.buildPreloadRecapModel(cardObj, { season: sn, episode: ep, prev_episode_meta: pmObj });
         if (!model || !model.text) return;
         var sig = renderKey + '|' + model.kind + '|' + model.label;
+        var buildPreloadMetaLine = function (cObj) {
+          var parts = [];
+          if (isTv && sn > 0 && ep > 0) {
+            var seCode = 'S' + (sn < 10 ? '0' + sn : String(sn)) + 'E' + (ep < 10 ? '0' + ep : String(ep));
+            var curEpMeta = getCachedEpisodeMeta(cObj.id, sn, ep);
+            var curEpName = curEpMeta && curEpMeta.name ? cleanEpisodeDisplayName(curEpMeta.name) : '';
+            parts.push(curEpName ? (seCode + ' · ' + curEpName) : seCode);
+          }
+          var yr = String(cObj.release_date || cObj.first_air_date || '').slice(0, 4);
+          if (/^\d{4}$/.test(yr)) parts.push(yr);
+          if (Array.isArray(cObj.genres) && cObj.genres.length) {
+            var gNames = [];
+            for (var gi = 0; gi < Math.min(2, cObj.genres.length); gi++) {
+              var gn = cObj.genres[gi] && cObj.genres[gi].name ? String(cObj.genres[gi].name).trim() : '';
+              if (gn) gNames.push(gn);
+            }
+            if (gNames.length) parts.push(gNames.join(', '));
+          }
+          return parts.join(' · ');
+        };
+        var updateSlowBufferingHint = function (boxNode) {
+          try {
+            if (!boxNode) return;
+            var stEl = boxNode.querySelector('.ru-preload-recap-box__status');
+            if (!stEl) return;
+            var startedAt = Number(boxNode.getAttribute('data-ru-started-at')) || Date.now();
+            var elapsedSec = Math.floor((Date.now() - startedAt) / 1000);
+            if (elapsedSec >= 10) {
+              var rawTxt = String(liveContainer.textContent || '');
+              var pctM = rawTxt.match(/(\d{1,3})\s*%/);
+              var pctVal = pctM ? Number(pctM[1]) : 0;
+              if (pctVal < 15) {
+                stEl.textContent = elapsedSec >= 20 ? 'Слабая раздача — идёт поиск пиров и буферизация…' : 'Идёт поиск пиров и буферизация…';
+              } else {
+                stEl.textContent = '';
+              }
+            }
+          } catch (eSlow) {}
+        };
         var existing = document.getElementById('ru-preload-recap-overlay');
         if (existing && existing.parentNode === liveContainer && existing.getAttribute('data-ru-recap-sig') === sig) {
+          updateSlowBufferingHint(existing);
           var curRect = typeof liveContainer.getBoundingClientRect === 'function' ? liveContainer.getBoundingClientRect() : null;
           var curVp = curRect ? (Math.round(curRect.width / 8) + 'x' + Math.round(curRect.height / 8)) : '';
           var liveShifted = liveContainer.querySelector('.ru-preload-title-shifted');
@@ -22843,10 +22952,12 @@
           return;
         }
         if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-        var $box = window.$('<div id="ru-preload-recap-overlay" class="ru-preload-recap-box" aria-live="polite"><div class="ru-preload-recap-box__title"></div><div class="ru-preload-recap-box__text"></div></div>');
+        var $box = window.$('<div id="ru-preload-recap-overlay" class="ru-preload-recap-box" aria-live="polite"><div class="ru-preload-recap-box__meta"></div><div class="ru-preload-recap-box__title"></div><div class="ru-preload-recap-box__text"></div><div class="ru-preload-recap-box__status"></div></div>');
         $box.attr('data-ru-recap-sig', sig);
+        $box.attr('data-ru-started-at', String(Date.now()));
+        $box.find('.ru-preload-recap-box__meta').text(buildPreloadMetaLine(cardObj));
         $box.find('.ru-preload-recap-box__title').text(model.label);
-        $box.find('.ru-preload-recap-box__text').text(model.text);
+        $box.find('.ru-preload-recap-box__text').attr('lang', /[а-яё]/i.test(model.text) ? 'ru' : 'en').attr('data-ru-full-text', model.text).text(model.text);
         window.$(liveContainer).append($box);
         layoutPreloadRecapInContainer(liveContainer, $box[0], titleHint);
         ensurePreloadRecapMutationGuard();
@@ -23359,16 +23470,22 @@
               ? Math.max(0, Math.min(100, Number(ev.percent) || (ed > 0 ? (et / ed) * 100 : 0)))
               : 0;
             if (et <= 0 && epct <= 0 && eTs <= 0) continue;
+            var curHasReal = (et > 0 || epct > 0);
+            var bestHasReal = !!(best && (best.time > 0 || best.pct > 0));
             var isBetter = false;
             if (!best) {
               isBetter = true;
+            } else if (curHasReal && !bestHasReal) {
+              isBetter = true;
+            } else if (!curHasReal && bestHasReal) {
+              isBetter = false;
             } else if (eTs > 0 && best.ts > 0) {
               if (eTs > best.ts) isBetter = true;
-              else if (eTs === best.ts && (s > best.s || (s === best.s && e > best.e))) isBetter = true;
+              else if (eTs === best.ts && (s > best.s || (s === best.s && e > best.e) || (s === best.s && e === best.e && et > best.time))) isBetter = true;
             } else if (eTs > 0 && best.ts === 0) {
               isBetter = true;
             } else if (eTs === 0 && best.ts === 0) {
-              if (s > best.s || (s === best.s && e > best.e)) isBetter = true;
+              if (s > best.s || (s === best.s && e > best.e) || (s === best.s && e === best.e && et > best.time)) isBetter = true;
             }
             if (isBetter) {
               best = { s: s, e: e, time: et, dur: ed, pct: epct, ts: eTs };
@@ -23377,7 +23494,7 @@
             foundEp = true;
             seasonHadHit = true;
             emptyStreakAfterHit = 0;
-            break;
+            if (curHasReal) break;
           }
           if (!foundEp) {
             if (!seasonHadHit && e >= 40) break;
@@ -23389,6 +23506,40 @@
         }
       }
       origName = bestMatchedName;
+
+      // Учитываем межраздаточный мост card_progress для сериалов (критично для внешнего Android-плеера и смены раздач)
+      if (typeof getCardProgressMap === 'function' && card && card.id) {
+        try {
+          var tvCpMap = getCardProgressMap();
+          var tvPrefix = 't:' + String(card.id) + ':s';
+          if (tvCpMap && typeof tvCpMap === 'object') {
+            var cpKeys = Object.keys(tvCpMap);
+            for (var cpi = 0; cpi < cpKeys.length; cpi++) {
+              var cpk = cpKeys[cpi];
+              if (cpk.indexOf(tvPrefix) !== 0) continue;
+              var cpr = tvCpMap[cpk];
+              if (!cpr || typeof cpr !== 'object') continue;
+              var cpS = Number(cpr.season) || 0;
+              var cpE = Number(cpr.episode) || 0;
+              if (!(cpS > 0 && cpE > 0)) {
+                var mCp = cpk.match(/:s(\d+)e(\d+)$/);
+                if (mCp) { cpS = Number(mCp[1]) || 0; cpE = Number(mCp[2]) || 0; }
+              }
+              var cpT = Number(cpr.time) || 0;
+              var cpD = Number(cpr.duration) || 0;
+              var cpP = Math.max(0, Math.min(100, Number(cpr.percent) || (cpD > 0 ? (cpT / cpD) * 100 : 0)));
+              var cpTs = Number(cpr.updatedAt) || 0;
+              if (!(cpS > 0 && cpE > 0) || (cpT <= 0 && cpP <= 0)) continue;
+              var bestRealNow = !!(best && (best.time > 0 || best.pct > 0));
+              var useCp = false;
+              if (!best || !bestRealNow) useCp = true;
+              else if (cpS === best.s && cpE === best.e && cpT > best.time + 2) useCp = true;
+              else if (cpTs > best.ts) useCp = true;
+              if (useCp) best = { s: cpS, e: cpE, time: cpT, dur: cpD, pct: cpP, ts: Math.max(cpTs, best ? best.ts : 0) };
+            }
+          }
+        } catch (eTvCp) {}
+      }
 
       if (!best) { cardProgressCache[cacheKey] = null; return null; }
 
@@ -23434,7 +23585,7 @@
         lastEp: best.e,
         targetHash: targetHash,
         code: code,
-        label: code + ' · ' + formatSecondsClock(best.time) + (epName ? (' · ' + epName) : '')
+        label: code + (best.time > 0 ? (' · ' + formatSecondsClock(best.time)) : '') + (epName ? (' · ' + epName) : '')
       };
       if (targetSeasonMeta) cardProgressCache[cacheKey] = tvRes;
       return tvRes;
@@ -23606,6 +23757,7 @@
         var wrappedPlayerPlay = function (obj) {
           try {
             normalizePlayerTitleForExternal(obj);
+            if (typeof registerPlaybackStart === 'function' && obj) registerPlaybackStart(obj);
             if (typeof startTorrServerPreloadRecapWatcher === 'function') {
               var pCardObj = (obj && (obj.card || obj.movie)) || null;
               var pSn = (obj && Number(obj.season)) || 0;
@@ -23732,6 +23884,32 @@
                   tsMap[k] = nowTs;
                   lastPlayedTimelineHash = k;
                   changedAny = true;
+                  // Мост внешнего Android-плеера: переносим свежую позицию в card_progress и канонический хэш сериала
+                  try {
+                    var extCard = (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta && activePlaybackMeta.card)
+                      || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null)
+                      || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
+                    if (extCard && extCard.id && typeof recordCardProgressBridge === 'function') {
+                      var extIsTv = (typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? !!activePlaybackMeta.isTv : (typeof isCardTv === 'function' ? isCardTv(extCard) : !!(extCard.first_air_date || extCard.number_of_seasons));
+                      var extS = (extIsTv && typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? (Number(activePlaybackMeta.season) || 0) : 0;
+                      var extE = (extIsTv && typeof activePlaybackMeta !== 'undefined' && activePlaybackMeta) ? (Number(activePlaybackMeta.episode) || 0) : 0;
+                      if (!extIsTv || (extS > 0 && extE > 0)) {
+                        recordCardProgressBridge(extCard, v.time, v.duration, extS, extE, true);
+                        if (extIsTv && typeof Lampa.Utils === 'object' && typeof Lampa.Utils.hash === 'function') {
+                          var canonNm = String(extCard.original_name || extCard.original_title || extCard.name || extCard.title || '').trim();
+                          if (canonNm) {
+                            var canonH = String(Lampa.Utils.hash([extS, extE, canonNm].join('')));
+                            if (canonH && canonH !== k && (!curFv[canonH] || Number(curFv[canonH].time || 0) < (Number(v.time) || 0) - 5)) {
+                              curFv[canonH] = { hash: canonH, time: Number(v.time) || 0, duration: Number(v.duration) || 0, percent: Number(v.percent) || 0 };
+                              prevFvSnap[canonH] = String(curFv[canonH].time) + ':' + String(curFv[canonH].percent);
+                              tsMap[canonH] = nowTs;
+                              try { Lampa.Storage.set('file_view', curFv); } catch (eMir) {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  } catch (eExtBridge) {}
                 }
               }
             }
@@ -23740,6 +23918,12 @@
               pendingTlHashToSave = lastPlayedTimelineHash;
               if (!pendingTsMapTimer) {
                 pendingTsMapTimer = setTimeout(flushPendingTimelineTsMapImpl, 15000);
+              }
+              if (typeof refreshCardBadges === 'function') {
+                setTimeout(function () { try { refreshCardBadges(); } catch (eRb) {} }, 250);
+              }
+              if (typeof scheduleSyncPush === 'function') {
+                scheduleSyncPush('timeline_ext', 1500);
               }
             }
           } catch (errDiff) {}
