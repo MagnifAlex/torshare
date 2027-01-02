@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.190';
+  var PLUGIN_VER = 'v0.99.191';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10076;
+  var PLUGIN_VER_NUM = 10077;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.190';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10076;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.191';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10077;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -15344,6 +15344,12 @@
         Lampa.Player.listener.follow('destroy', function () {
           try { if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap(); } catch (eDPre) {}
         });
+        Lampa.Player.listener.follow('playing', function () {
+          try { if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap(); } catch (ePPre) {}
+        });
+        Lampa.Player.listener.follow('stop', function () {
+          try { if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap(); } catch (eSPre) {}
+        });
         Lampa.Player.listener.follow('ended', function () {
           try {
             if (typeof removeTorrServerPreloadRecap === 'function') removeTorrServerPreloadRecap();
@@ -15620,6 +15626,9 @@
               if (cn && cn !== 'input' && typeof setKeyboardOpenBodyGuard === 'function') {
                 setKeyboardOpenBodyGuard(false);
               }
+              if (cn && typeof isNonPreloadControllerName === 'function' && isNonPreloadControllerName(cn) && typeof removeTorrServerPreloadRecap === 'function') {
+                removeTorrServerPreloadRecap();
+              }
               // Защита фокуса стартового Lampa.Select от увода фоновой загрузкой главной
               if (isModalOpen && cn && cn !== 'select' && modalFocusRestores < 12) {
                 var hasSelectDom = typeof window.$ === 'function' ? $('.selectbox').length > 0 : false;
@@ -15680,6 +15689,9 @@
       if (window.Lampa && Lampa.Listener) {
         Lampa.Listener.follow('activity', function (e) {
           try {
+            if (e && (e.type === 'start' || e.type === 'forward' || e.type === 'backward' || e.type === 'active' || e.type === 'resume' || e.type === 'destroy') && typeof removeTorrServerPreloadRecap === 'function') {
+              removeTorrServerPreloadRecap();
+            }
             if (e && e.object && e.object.card && e.object.card._ru_orig_poster_path && !e.object.card.poster_path) {
               e.object.card.poster_path = e.object.card._ru_orig_poster_path;
             }
@@ -22251,10 +22263,86 @@
 
   var preloadRecapWatchTimer = null;
   var preloadRecapCardCtx = null;
+  var preloadRecapSessionId = 0;
+  var preloadRecapObserver = null;
+  var preloadRecapGlobalHooksBound = false;
+
+  function isNonPreloadControllerName(name) {
+    var cn = String(name || '').toLowerCase();
+    if (!cn) return false;
+    return (
+      cn === 'content' ||
+      cn === 'main' ||
+      cn === 'menu' ||
+      cn === 'head' ||
+      cn === 'full_start' ||
+      cn === 'full_descr' ||
+      cn === 'full_person' ||
+      cn === 'settings' ||
+      cn === 'settings_main' ||
+      cn === 'settings_component' ||
+      cn === 'search' ||
+      cn === 'torrents' ||
+      cn === 'select' ||
+      cn === 'selectbox' ||
+      cn === 'navigation'
+    );
+  }
+
+  function isDomElActuallyVisible(el) {
+    try {
+      if (!el || el.nodeType !== 1) return false;
+      if (typeof document !== 'undefined' && document.body && !document.body.contains(el)) return false;
+      if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+        var cur = el;
+        while (cur && cur.nodeType === 1 && cur !== document.documentElement) {
+          var cs = window.getComputedStyle(cur);
+          if (cs) {
+            if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+            var op = parseFloat(cs.opacity);
+            if (!isNaN(op) && op <= 0.05) return false;
+          }
+          cur = cur.parentNode;
+        }
+      }
+      if (typeof window !== 'undefined' && window.innerWidth > 0 && document.documentElement && document.documentElement.clientWidth > 0 && typeof el.getBoundingClientRect === 'function') {
+        var rect = el.getBoundingClientRect();
+        if (!rect || rect.width < 60 || rect.height < 24) return false;
+        if (rect.bottom <= 0 || rect.top >= window.innerHeight || rect.right <= 0 || rect.left >= window.innerWidth) return false;
+      }
+      return true;
+    } catch (eVisEl) {
+      return false;
+    }
+  }
+
+  function bindPreloadRecapGlobalHooks() {
+    if (preloadRecapGlobalHooksBound) return;
+    preloadRecapGlobalHooksBound = true;
+    try {
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        document.addEventListener('visibilitychange', function () {
+          try {
+            if (document.visibilityState === 'visible') {
+              if (!isTorrServerPreloadScreenVisible()) removeTorrServerPreloadRecap();
+              setTimeout(function () {
+                if (!isTorrServerPreloadScreenVisible()) removeTorrServerPreloadRecap();
+              }, 180);
+            }
+          } catch (eVisChg) {}
+        });
+      }
+    } catch (eBindHook) {}
+  }
 
   function removeTorrServerPreloadRecap() {
     try {
+      preloadRecapSessionId += 1;
       if (preloadRecapWatchTimer) { clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
+      if (preloadRecapObserver) {
+        try { preloadRecapObserver.disconnect(); } catch (eObsDis) {}
+        preloadRecapObserver = null;
+      }
       if (typeof document !== 'undefined') {
         var el = document.getElementById('ru-preload-recap-overlay');
         if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -22278,12 +22366,23 @@
   function isTorrServerPreloadScreenVisible() {
     try {
       if (isVideoActivelyPlayingNow()) return false;
+      if (typeof window !== 'undefined' && window.Lampa && Lampa.Controller && typeof Lampa.Controller.enabled === 'function') {
+        var enabledCtrl = Lampa.Controller.enabled();
+        if (enabledCtrl && isNonPreloadControllerName(enabledCtrl.name)) return false;
+      }
       if (typeof window.$ !== 'function') return false;
-      if (window.$('.torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .player-video__loader').length > 0) return true;
+      var $known = window.$('.torrent-preload, .player-preload, .torrserver-preload, .preload-screen, .player-video__loader');
+      var hasVisibleKnown = false;
+      $known.each(function () {
+        if (hasVisibleKnown) return;
+        if (isDomElActuallyVisible(this)) hasVisibleKnown = true;
+      });
+      if (hasVisibleKnown) return true;
       var $ov = window.$('body > div:not(#ru-preload-recap-overlay):not(.wrap), .player, .modal');
       var found = false;
       $ov.each(function () {
         if (found) return;
+        if (!isDomElActuallyVisible(this)) return;
         var txt = String(window.$(this).text() || '');
         if (txt.length > 6 && txt.length < 2500 && /(?:Мбит\/с|Mbps|Кбит\/с|МБ\s*\/|MB\s*\/|Сиды|Seeds|Предзагрузка|Preload|Кэширование)/i.test(txt)) {
           found = true;
@@ -22293,11 +22392,35 @@
     } catch (eVis) { return false; }
   }
 
-  function mountTorrServerPreloadRecap(explicitCard, explicitSeason, explicitEpisode) {
+  function ensurePreloadRecapMutationGuard() {
     try {
+      if (preloadRecapObserver || typeof MutationObserver !== 'function' || typeof document === 'undefined' || !document.body) return;
+      preloadRecapObserver = new MutationObserver(function () {
+        try {
+          if (!isTorrServerPreloadScreenVisible()) {
+            removeTorrServerPreloadRecap();
+          }
+        } catch (eMut) {}
+      });
+      preloadRecapObserver.observe(document.body, {
+        childList: true,
+        subtree: false,
+        attributes: true,
+        attributeFilter: ['class', 'style']
+      });
+    } catch (eObsInit) {}
+  }
+
+  function mountTorrServerPreloadRecap(explicitCard, explicitSeason, explicitEpisode, expectedSessionId) {
+    try {
+      if (typeof expectedSessionId === 'number' && expectedSessionId !== preloadRecapSessionId) return;
       if (typeof window.$ !== 'function' || typeof document === 'undefined' || !document.body) return;
       if (!window.TorShareCore || typeof window.TorShareCore.buildPreloadRecapModel !== 'function') return;
-      if (!isTorrServerPreloadScreenVisible()) return;
+      if (!isTorrServerPreloadScreenVisible()) {
+        removeTorrServerPreloadRecap();
+        return;
+      }
+      var activeSession = (typeof expectedSessionId === 'number') ? expectedSessionId : preloadRecapSessionId;
       var card = explicitCard || (preloadRecapCardCtx && preloadRecapCardCtx.card) || (typeof resolveCurrentCard === 'function' ? resolveCurrentCard(null, true) : null) || (typeof activeTorrentSessionCard !== 'undefined' ? activeTorrentSessionCard : null) || (typeof lastOpenedCard !== 'undefined' ? lastOpenedCard : null);
       if (!card || !card.id) return;
       var isTv = (typeof isCardTv === 'function') ? isCardTv(card) : !!(card.media_type === 'tv' || card.first_air_date || card.name);
@@ -22330,7 +22453,11 @@
         }
       }
       var applyRecapBox = function (cardObj, pmObj) {
-        if (!isTorrServerPreloadScreenVisible()) return;
+        if (activeSession !== preloadRecapSessionId) return;
+        if (!isTorrServerPreloadScreenVisible()) {
+          removeTorrServerPreloadRecap();
+          return;
+        }
         var model = window.TorShareCore.buildPreloadRecapModel(cardObj, { season: sn, episode: ep, prev_episode_meta: pmObj });
         if (!model || !model.text) return;
         var sig = renderKey + '|' + model.kind + '|' + model.label;
@@ -22342,11 +22469,13 @@
         $box.find('.ru-preload-recap-box__title').text(model.label);
         $box.find('.ru-preload-recap-box__text').text(model.text);
         window.$(document.body).append($box);
+        ensurePreloadRecapMutationGuard();
       };
       applyRecapBox(card, prevMeta);
       if (isTv && (sn > 1 || ep >= 2) && (!prevMeta || !prevMeta.overview) && needPrevSeason > 0) {
         requestSeasonEpisodeNames(card.id, needPrevSeason, function (seasonMap) {
           try {
+            if (activeSession !== preloadRecapSessionId) return;
             if (!isTorrServerPreloadScreenVisible()) return;
             var resolvedPrevEp = needPrevEp || (seasonMap && seasonMap.count ? seasonMap.count : 0);
             if (resolvedPrevEp > 0) {
@@ -22362,7 +22491,7 @@
           try {
             if (d && d.overview) {
               card.overview = String(d.overview);
-              if (isTorrServerPreloadScreenVisible()) applyRecapBox(card, prevMeta);
+              if (activeSession === preloadRecapSessionId && isTorrServerPreloadScreenVisible()) applyRecapBox(card, prevMeta);
             }
           } catch (eOv) {}
         }, function () {});
@@ -22372,14 +22501,17 @@
 
   function startTorrServerPreloadRecapWatcher(explicitCard, explicitSeason, explicitEpisode) {
     try {
+      bindPreloadRecapGlobalHooks();
+      removeTorrServerPreloadRecap();
+      var mySession = preloadRecapSessionId;
       if (explicitCard && explicitCard.id) {
         preloadRecapCardCtx = { card: explicitCard, season: Number(explicitSeason) || 0, episode: Number(explicitEpisode) || 0 };
       }
-      if (preloadRecapWatchTimer) { clearInterval(preloadRecapWatchTimer); preloadRecapWatchTimer = null; }
       var startedAt = Date.now();
       var sawPreload = false;
       var tick = function () {
         try {
+          if (mySession !== preloadRecapSessionId) return;
           if (isVideoActivelyPlayingNow() || (Date.now() - startedAt > 25000)) {
             removeTorrServerPreloadRecap();
             return;
@@ -22389,7 +22521,8 @@
             mountTorrServerPreloadRecap(
               preloadRecapCardCtx ? preloadRecapCardCtx.card : explicitCard,
               preloadRecapCardCtx ? preloadRecapCardCtx.season : explicitSeason,
-              preloadRecapCardCtx ? preloadRecapCardCtx.episode : explicitEpisode
+              preloadRecapCardCtx ? preloadRecapCardCtx.episode : explicitEpisode,
+              mySession
             );
           } else if (sawPreload) {
             removeTorrServerPreloadRecap();
@@ -22397,12 +22530,11 @@
         } catch (eTick) {}
       };
       tick();
-      preloadRecapWatchTimer = setInterval(tick, 250);
+      preloadRecapWatchTimer = setInterval(tick, 200);
     } catch (eWatch) {}
   }
 
   function inspectTorrentPreloadStatus() {
-    try { mountTorrServerPreloadRecap(); } catch (eMpr) {}
     try {
       if (typeof window.$ !== 'function') return { hasProgress: false, hasError: false };
       var txt = String(window.$('.torrent-preload, .modal .modal__body').text() || '');
