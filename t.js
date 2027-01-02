@@ -4,9 +4,9 @@
 
   var CORE_API_VERSION = 1;
   var PLUGIN_ID = 'ru_only_main';
-  var PLUGIN_VER = 'v0.99.196';
+  var PLUGIN_VER = 'v0.99.197';
   var PLUGIN_VER_STR = PLUGIN_VER.replace(/^v/i, '');
-  var PLUGIN_VER_NUM = 10082;
+  var PLUGIN_VER_NUM = 10083;
 
   // --- Pure date helpers (ES5/ES2020, zero Intl) ---
   function pad2(n) {
@@ -4580,8 +4580,8 @@
   var _TCI = (_TC && _TC._internal) ? _TC._internal : {};
 
   var PLUGIN_ID = _TCI.PLUGIN_ID || 'ru_only_main';
-  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.196';
-  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10082;
+  var PLUGIN_VER = _TCI.PLUGIN_VER || 'v0.99.197';
+  var PLUGIN_VER_NUM = _TCI.PLUGIN_VER_NUM || 10083;
 
   function tmdbGet(endpoint, params, onOk, onErr) {
     try {
@@ -6526,18 +6526,18 @@
         'body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card-watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .watched-history, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__watched, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .card__timeline, body.ru-watching-first-16x9 .activity--active .items-line:first-child .card .time-line, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .card-watched, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .watched-history, body.ru-watching-first-16x9 .activity--active .ru-profile-digest + .items-line .card .time-line, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card-watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .watched-history, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__watched, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .card__timeline, .ru-watching-line-16x9 .card.ru-card--watching-16x9 .time-line, .card.ru-card--watching-16x9 .card-watched, .card.ru-card--watching-16x9 .watched-history, .card.ru-card--watching-16x9 .card__watched, .card.ru-card--watching-16x9 .card__timeline, .card.ru-card--watching-16x9 .time-line, .card:has(.card__img[src*="#ru16x9"]) .card-watched, .card:has(.card__img[src*="#ru16x9"]) .watched-history, .card:has(.card__img[src*="#ru16x9"]) .card__watched, .card:has(.card__img[src*="#ru16x9"]) .card__timeline, .card:has(.card__img[src*="#ru16x9"]) .time-line { display: none !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }\n' +
         '.ru-preload-recap-box { position: absolute; left: 50%; transform: translateX(-50%); width: min(88%, 42em); z-index: 6; padding: 0.35em 0.65em; background: radial-gradient(ellipse at center, rgba(6, 10, 18, 0.42) 0%, rgba(6, 10, 18, 0.14) 68%, transparent 100%); border: none; box-shadow: none; pointer-events: none; text-align: center; box-sizing: border-box; }\n' +
         '.ru-preload-recap-box--left { transform: none; text-align: left; padding: 0.3em 0.5em 0.3em 0; background: none; }\n' +
-        '.ru-preload-recap-box--tv { width: min(64%, 42em); }\n' +
-        '.ru-preload-recap-box--land-sm { width: min(84%, 40em); }\n' +
-        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 42em; max-height: none !important; margin: 0.7em auto 0.2em; background: none; }\n' +
-        '.ru-preload-recap-box__title { font-size: 0.86em; font-weight: 700; color: rgba(250, 204, 21, 0.94); letter-spacing: 0.08em; margin-bottom: 0.42em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
-        '.ru-preload-recap-box__text { font-size: 1.14em; font-weight: 400; line-height: 1.48; color: rgba(255, 255, 255, 0.94); text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 28px rgba(0,0,0,0.78); white-space: normal; word-wrap: break-word; }\n' +
-        '.ru-preload-recap-box--tv .ru-preload-recap-box__title { font-size: 0.9em; margin-bottom: 0.48em; }\n' +
-        '.ru-preload-recap-box--tv .ru-preload-recap-box__text { font-size: 1.22em; line-height: 1.5; }\n' +
-        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__title { font-size: 0.8em; margin-bottom: 0.3em; }\n' +
-        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__text { font-size: 1.04em; line-height: 1.4; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: 0.78em; margin-bottom: 0.28em; }\n' +
-        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: 0.96em; line-height: 1.38; }\n' +
-        '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: 0.9em; line-height: 1.34; }\n' +
+        '.ru-preload-recap-box--tv { width: min(72%, 46em); }\n' +
+        '.ru-preload-recap-box--land-sm { width: 86%; max-width: 44em; }\n' +
+        '.ru-preload-recap-box--flow { position: relative; left: auto; top: auto; transform: none; width: 100%; max-width: 44em; max-height: none !important; margin: 0.7em auto 0.2em; background: none; }\n' +
+        '.ru-preload-recap-box__title { font-size: clamp(13px, 3.4vw, 16px); font-weight: 700; color: rgba(250, 204, 21, 0.96); letter-spacing: 0.08em; margin-bottom: 0.48em; text-transform: uppercase; text-shadow: 0 2px 10px rgba(0,0,0,0.96); }\n' +
+        '.ru-preload-recap-box__text { font-size: clamp(16px, 4.5vw, 20px); font-weight: 400; line-height: 1.48; color: rgba(255, 255, 255, 0.95); text-shadow: 0 2px 14px rgba(0,0,0,0.98), 0 0 28px rgba(0,0,0,0.82); white-space: normal; word-wrap: break-word; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__title { font-size: clamp(14px, 1.35vw, 20px); margin-bottom: 0.5em; }\n' +
+        '.ru-preload-recap-box--tv .ru-preload-recap-box__text { font-size: clamp(19px, 1.8vw, 28px); line-height: 1.5; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__title { font-size: clamp(12px, 1.75vw, 14px); margin-bottom: 0.35em; }\n' +
+        '.ru-preload-recap-box--land-sm .ru-preload-recap-box__text { font-size: clamp(15px, 2.15vw, 18px); line-height: 1.42; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__title { font-size: clamp(11px, 3vw, 14px); margin-bottom: 0.3em; }\n' +
+        '.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(14px, 3.8vw, 17px); line-height: 1.38; }\n' +
+        '.ru-preload-recap-box--land-sm.ru-preload-recap-box--compact .ru-preload-recap-box__text { font-size: clamp(13.5px, 1.9vw, 16px); line-height: 1.35; }\n' +
         '.ru-preload-recap-box--clipped { overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }\n' +
         '.ru-preload-scrim-left::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 78%; background: linear-gradient(to right, rgba(4, 8, 16, 0.72) 0%, rgba(4, 8, 16, 0.42) 58%, transparent 100%); pointer-events: none; z-index: 1; }\n' +
         '.ru-preload-title-shifted { transition: none !important; will-change: transform; }\n' +
@@ -22425,9 +22425,17 @@
       for (var i = 0; i < shifted.length; i++) {
         var el = shifted[i];
         el.classList.remove('ru-preload-title-shifted');
-        el.style.transform = el.getAttribute('data-ru-orig-tf') || '';
-        el.style.transformOrigin = el.getAttribute('data-ru-orig-tfo') || '';
-        el.style.textAlign = el.getAttribute('data-ru-orig-ta') || '';
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transform-origin');
+        el.style.removeProperty('text-align');
+        el.style.removeProperty('display');
+        el.style.removeProperty('position');
+        el.style.removeProperty('top');
+        el.style.removeProperty('left');
+        if (el.getAttribute('data-ru-orig-tf')) el.style.transform = el.getAttribute('data-ru-orig-tf');
+        if (el.getAttribute('data-ru-orig-tfo')) el.style.transformOrigin = el.getAttribute('data-ru-orig-tfo');
+        if (el.getAttribute('data-ru-orig-ta')) el.style.textAlign = el.getAttribute('data-ru-orig-ta');
+        if (el.getAttribute('data-ru-orig-disp')) el.style.display = el.getAttribute('data-ru-orig-disp');
       }
     } catch (eResT) {}
   }
@@ -22528,14 +22536,14 @@
           if (ur.top < unionTop) unionTop = ur.top;
           if (ur.left < unionLeft) unionLeft = ur.left;
         }
-        var targetTopRatio = isCompactLand ? 0.13 : (isLargeLand ? 0.20 : (textLen > 170 ? 0.22 : 0.30));
-        var targetScale = isCompactLand ? 1.12 : (isLargeLand ? 1.20 : 1.18);
+        var targetTopRatio = isCompactLand ? 0.10 : (isLargeLand ? 0.17 : (textLen > 140 ? 0.18 : 0.25));
+        var targetScale = isCompactLand ? 1.18 : (isLargeLand ? 1.28 : 1.24);
         var desiredTopAbs = cRect.top + Math.round(cRect.height * targetTopRatio);
         var dy = Math.round(desiredTopAbs - unionTop);
         if (dy > 0) dy = 0; // only lift upward, never push downward
         var dx = 0;
         if (isLandscape) {
-          var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.065 : 0.07));
+          var desiredLeftAbs = cRect.left + Math.round(cRect.width * (isCompactLand ? 0.06 : 0.065));
           dx = Math.round(desiredLeftAbs - unionLeft);
         }
 
@@ -22545,13 +22553,26 @@
             stEl.setAttribute('data-ru-orig-tf', stEl.style.transform || '');
             stEl.setAttribute('data-ru-orig-tfo', stEl.style.transformOrigin || '');
             stEl.setAttribute('data-ru-orig-ta', stEl.style.textAlign || '');
+            stEl.setAttribute('data-ru-orig-disp', stEl.style.display || '');
+          }
+          var compDisp = (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') ? window.getComputedStyle(stEl).display : '';
+          if (compDisp === 'inline') {
+            stEl.style.setProperty('display', 'inline-block', 'important');
           }
           var baseTf = stEl.getAttribute('data-ru-orig-tf') || '';
           var liftTf = 'translate(' + dx + 'px, ' + dy + 'px) scale(' + targetScale + ')';
           stEl.classList.add('ru-preload-title-shifted');
-          stEl.style.transformOrigin = isLandscape ? 'left top' : 'center top';
-          if (isLandscape) stEl.style.textAlign = 'left';
-          stEl.style.transform = baseTf ? (baseTf + ' ' + liftTf) : liftTf;
+          stEl.style.setProperty('transform-origin', isLandscape ? 'left top' : 'center top', 'important');
+          if (isLandscape) stEl.style.setProperty('text-align', 'left', 'important');
+          stEl.style.setProperty('transform', baseTf ? (baseTf + ' ' + liftTf) : liftTf, 'important');
+
+          // Self-verify: if CSS animation or rule still blocked transform vertical lift, apply relative top/left fallback
+          var verifyRect = stEl.getBoundingClientRect();
+          if (dy < -12 && Math.abs(verifyRect.top - unionTop) < 6) {
+            stEl.style.setProperty('position', 'relative', 'important');
+            stEl.style.setProperty('top', dy + 'px', 'important');
+            if (isLandscape && Math.abs(dx) > 6) stEl.style.setProperty('left', dx + 'px', 'important');
+          }
         }
 
         // Re-measure actual rendered title rect after lift/scale
@@ -22565,7 +22586,7 @@
       }
 
       // Anchor description strictly to the actual rendered title coordinates (zero misalignment)
-      var useLeftMode = !!(isLandscape && titleLeft > 0 && (titleLeft - cRect.left) < cRect.width * 0.24);
+      var useLeftMode = !!(isLandscape && titleLeft > 0 && (titleLeft - cRect.left) <= cRect.width * 0.14);
       if (isLargeLand) boxEl.classList.add('ru-preload-recap-box--tv');
       else if (isCompactLand) boxEl.classList.add('ru-preload-recap-box--land-sm');
 
